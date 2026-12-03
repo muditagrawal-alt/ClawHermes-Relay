@@ -1,0 +1,31 @@
+1
+00:00:00,000 --> 00:00:04,650
+One request. Two specialist agents. A shared, traceable handoff.
+
+2
+00:00:04,650 --> 00:00:10,800
+A teammate asks OpenClaw to check brand visibility across three public queries.
+
+3
+00:00:10,800 --> 00:00:17,450
+OpenClaw frames the scope and delegates the research to Hermes.
+
+4
+00:00:17,450 --> 00:00:24,600
+Hermes searches the web, inspects a page, and returns cited findings.
+
+5
+00:00:24,600 --> 00:00:33,250
+Hermes reports what it found—and says AI answer citations were not checked.
+
+6
+00:00:33,250 --> 00:00:40,900
+OpenClaw turns the research into a concise team-ready summary.
+
+7
+00:00:40,900 --> 00:00:48,550
+Phoenix records the agents, model calls, tools, and handoff lifecycle.
+
+8
+00:00:48,550 --> 00:00:53,400
+Music: Swimmey Texture — Kevin MacLeod · CC BY 4.0

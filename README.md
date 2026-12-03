@@ -89,6 +89,10 @@ With the stack connected, run:
 
 This posts three clearly labeled demo requests in separate threads and waits for both agents to finish each handoff. It verifies the OpenClaw delegation, Hermes research reply, OpenClaw synthesis, repeated handoff ID, and matching Phoenix relay spans. The messages are visible in the configured Slack channel. To run one case, use `--case seo-aeo`, `--case product-comparison`, or `--case technical-docs`.
 
+### Demo video
+
+[Watch the SEO/AEO handoff replay](docs/demo/openclaw-hermes-seo-demo.mp4) with bottom-centre captions and background music. It is assembled from a successful live Slack thread and Phoenix relay events, rather than a raw desktop screen recording. The separate [SRT subtitles](docs/demo/openclaw-hermes-seo-demo.srt) and [music attribution](docs/demo/ATTRIBUTION.md) are included alongside it.
+
 ## Tracing
 
 Phoenix is available at `http://127.0.0.1:6006`. Both agents send OTLP/HTTP spans through `http://127.0.0.1:4318`. OpenClaw's diagnostics plugin captures runs, model calls, and tool spans. The Hermes plugin captures turns, model requests and usage, tool inputs/results, failed provider calls, and the Slack handoff lifecycle. `captureContent` is enabled so spans include task inputs and outputs.

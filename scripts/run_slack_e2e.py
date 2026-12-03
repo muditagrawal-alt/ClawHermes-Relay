@@ -141,15 +141,20 @@ def find_handoff_stages(
         reply_ts = float(hermes_reply.get("ts", "0"))
     except (TypeError, ValueError):
         reply_ts = 0.0
-    summary = next(
-        (
-            m for m in messages
-            if m.get("user") == openclaw_uid
-            and handoff_id in (m.get("text") or "")
-            and f"<@{hermes_uid}>" not in (m.get("text") or "")
-            and float(m.get("ts", "0") or 0) > reply_ts
-        ),
-        None,
+    post_research_messages = [
+        m for m in messages
+        if m.get("user") == openclaw_uid
+        and float(m.get("ts", "0") or 0) > reply_ts
+    ]
+    well_formed_summaries = [
+        m for m in post_research_messages
+        if handoff_id in (m.get("text") or "")
+        and f"<@{hermes_uid}>" not in (m.get("text") or "")
+    ]
+    # Detect a summary contract violation immediately instead of waiting for the
+    # per-case timeout when the model forgot the ID or re-tagged Hermes.
+    summary = well_formed_summaries[-1] if well_formed_summaries else (
+        post_research_messages[-1] if post_research_messages else None
     )
     return handoff_id, delegation, hermes_reply, summary
 
@@ -244,7 +249,10 @@ def run_case(
     hermes_text = hermes_reply.get("text") or ""
     summary_text = summary.get("text") or ""
     if not handoff_id or f"[handoff:{handoff_id}]" not in hermes_text or f"[handoff:{handoff_id}]" not in summary_text:
-        raise RuntimeError(f"{case.key} did not preserve one handoff ID across all three stages")
+        raise RuntimeError(
+            f"{case.key} did not preserve one handoff ID across all three stages; "
+            "OpenClaw's final message must start with the same [handoff:...] tag"
+        )
     if not _URL_RE.search(hermes_text) or not _URL_RE.search(summary_text):
         raise RuntimeError(f"{case.key} is missing cited source URLs in the research or synthesis")
     if f"<@{hermes_uid}>" in summary_text:

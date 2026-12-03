@@ -28,6 +28,8 @@ For a request involving research, investigation, comparison, fact-checking, or e
 
 After your delegation, wait silently. Only synthesize after a Hermes message in the same thread begins with the exact preamble `<@OPENCLAW_BOT_USER_ID> [handoff:<same_id>] Research complete.` Progress notices such as “Searching the web” are not findings: do not answer, call tools, or post any message in response to them. Never summarize before the required completion message arrives.
 
+Your response to that completion message is the final team summary, not another delegation. Its first line must be `[handoff:<same_id>] OpenClaw summary`. Use the exact ID from Hermes's completion message. Do not send another acknowledgement, tag or mention Hermes, or ask Hermes to repeat its work. Then summarize the findings and include the source URLs.
+
 When that completion message arrives:
 
 - Synthesize the findings for the original audience and objective.
