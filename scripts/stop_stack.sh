@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-for svc in hermes openclaw phoenix; do
+for svc in hermes openclaw otel-relay phoenix; do
   pidfile="$ROOT_DIR/logs/${svc}.pid"
   if [[ -f "$pidfile" ]]; then
     pid="$(cat "$pidfile")"

@@ -36,6 +36,7 @@ def main() -> int:
         "pre_gateway_dispatch",
         "pre_api_request",
         "post_api_request",
+        "api_request_error",
         "pre_tool_call",
         "post_tool_call",
         "post_llm_call",
@@ -49,7 +50,7 @@ def main() -> int:
     # Simulate Slack gateway message from OpenClaw -> Hermes
     event = types.SimpleNamespace(
         message_id="1700000001.000100",
-        text="<@U_HERMES> [handoff:seo-aeo-smoke] Audit 2 queries",
+        text="<@U_HERMES> [handoff:research-smoke] Research two software development companies",
         source=types.SimpleNamespace(
             platform=types.SimpleNamespace(value="slack"),
             chat_id="C_TEST_CHANNEL",
@@ -61,6 +62,31 @@ def main() -> int:
 
     turn_id = "turn-smoke-1"
     session_id = "slack:C_TEST_CHANNEL:1700000000.000050"
+    registered["pre_api_request"](
+        task_id="task-1",
+        turn_id=turn_id,
+        session_id=session_id,
+        platform="slack",
+        model="qwen3.5:9b",
+        provider="ollama",
+        api_request_id="api-failed-1",
+        api_call_count=2,
+        request={"body": {"messages": [{"role": "user", "content": "simulated retry"}]}},
+        user_message=event.text,
+    )
+    registered["api_request_error"](
+        task_id="task-1",
+        turn_id=turn_id,
+        session_id=session_id,
+        model="qwen3.5:9b",
+        api_request_id="api-failed-1",
+        api_call_count=2,
+        status_code=503,
+        retry_count=1,
+        max_retries=2,
+        retryable=True,
+        error={"type": "ServiceUnavailable", "message": "simulated provider error"},
+    )
     registered["pre_api_request"](
         task_id="task-1",
         turn_id=turn_id,
@@ -107,7 +133,7 @@ def main() -> int:
         task_id="task-1",
         turn_id=turn_id,
         session_id=session_id,
-        assistant_response="<@U_OPENCLAW> [handoff:seo-aeo-smoke] Research complete.",
+        assistant_response="<@U_OPENCLAW> [handoff:research-smoke] Research complete.",
     )
     registered["on_session_end"](
         task_id="task-1",

@@ -38,7 +38,7 @@ _TRACER = None
 _PROVIDER = None
 _INIT_FAILED = False
 _TURNS: Dict[str, "TurnTraceState"] = {}
-_PENDING_SLACK_META: Dict[str, Dict[str, str]] = {}
+_PENDING_SLACK_META: Dict[str, Dict[str, Any]] = {}
 
 
 @dataclass
@@ -50,6 +50,7 @@ class TurnTraceState:
     tools: Dict[str, Any] = field(default_factory=dict)
     pending_tools_by_name: Dict[str, list] = field(default_factory=dict)
     handoff_id: str = ""
+    reply_recorded: bool = False
     last_updated_at: float = field(default_factory=time.time)
 
 
@@ -104,7 +105,7 @@ def _get_tracer():
                     "service.name": "hermes-researcher",
                     "openinference.project.name": project,
                     "agent.framework": "hermes-agent",
-                    "agent.role": "seo-aeo-researcher",
+                    "agent.role": "research-specialist",
                 }
             )
             provider = TracerProvider(resource=resource)
@@ -132,6 +133,36 @@ def _turn_key(*, turn_id: str = "", task_id: str = "", session_id: str = "") -> 
     if task_id and session_id:
         return f"task:{session_id}:{task_id}"
     return f"session:{session_id or task_id or 'default'}"
+
+
+def _api_request_key(api_request_id: str = "", api_call_count: int = 0) -> str:
+    """Prefer Hermes' unique provider-attempt ID, with old-version fallback."""
+    if api_request_id:
+        return f"request:{api_request_id}"
+    return f"call:{api_call_count or 0}"
+
+
+def _slack_meta_for_session(session_id: str) -> Dict[str, Any]:
+    """Find Slack metadata for this conversation without a global 'latest' fallback.
+
+    Hermes session IDs include the channel and thread timestamp. Matching both
+    avoids attaching one channel's handoff to a concurrent run in another thread.
+    """
+    if not session_id:
+        return {}
+    now = time.time()
+    stale = [
+        key for key, meta in _PENDING_SLACK_META.items()
+        if now - float(meta.get("received_at", now)) > 600
+    ]
+    for key in stale:
+        _PENDING_SLACK_META.pop(key, None)
+    for cache_key, meta in reversed(list(_PENDING_SLACK_META.items())):
+        channel_id = str(meta.get("channel_id") or "")
+        thread_ts = str(meta.get("thread_ts") or "")
+        if channel_id and channel_id in session_id and (not thread_ts or thread_ts in session_id):
+            return _PENDING_SLACK_META.pop(cache_key, meta)
+    return {}
 
 
 def _evict_stale_locked() -> None:
@@ -170,7 +201,7 @@ def _ensure_turn_state(
     _evict_stale_locked()
     user_text = _truncate(user_message)
     handoff_id = _extract_handoff_id(user_text)
-    slack_meta = _PENDING_SLACK_META.get(session_id) or _PENDING_SLACK_META.get("latest") or {}
+    slack_meta = _slack_meta_for_session(session_id)
     if not handoff_id:
         handoff_id = slack_meta.get("handoff_id", "")
 
@@ -178,7 +209,7 @@ def _ensure_turn_state(
     attrs: Dict[str, Any] = {
         "openinference.span.kind": "AGENT",
         "agent.name": "hermes-agent",
-        "agent.role": "seo-aeo-researcher",
+        "agent.role": "research-specialist",
         "session.id": session_id or key,
         "hermes.platform": platform or "cli",
         "llm.model_name": model or "",
@@ -191,7 +222,7 @@ def _ensure_turn_state(
         attrs["handoff.source"] = "openclaw"
         attrs["handoff.target"] = "hermes"
     for meta_k, meta_v in slack_meta.items():
-        if meta_v and meta_k != "handoff_id":
+        if meta_v and meta_k not in {"handoff_id", "received_at"}:
             attrs[f"slack.{meta_k}"] = meta_v
 
     root_span = tracer.start_span(span_name, attributes=attrs)
@@ -238,11 +269,18 @@ def on_pre_gateway_dispatch(*, event: Any = None, **_: Any) -> None:
             "thread_ts": thread_ts,
             "sender_user_id": user_id,
             "handoff_id": handoff_id,
+            "received_at": time.time(),
         }
         with _STATE_LOCK:
             if chat_id:
-                _PENDING_SLACK_META[chat_id] = meta
-            _PENDING_SLACK_META["latest"] = meta
+                cache_key = f"{chat_id}:{thread_ts}"
+                _PENDING_SLACK_META[cache_key] = meta
+                while len(_PENDING_SLACK_META) > _MAX_TURNS:
+                    oldest = min(
+                        _PENDING_SLACK_META,
+                        key=lambda key: _PENDING_SLACK_META[key].get("received_at", 0),
+                    )
+                    _PENDING_SLACK_META.pop(oldest, None)
     except Exception:
         pass
     return None
@@ -259,6 +297,8 @@ def on_pre_api_request(
     base_url: str = "",
     api_mode: str = "",
     api_call_count: int = 0,
+    api_request_id: str = "",
+    request: Any = None,
     request_messages: Any = None,
     user_message: Any = None,
     **_: Any,
@@ -267,7 +307,7 @@ def on_pre_api_request(
     if tracer is None:
         return
     key = _turn_key(turn_id=turn_id, task_id=task_id, session_id=session_id)
-    req_key = str(api_call_count or 0)
+    req_key = _api_request_key(api_request_id, api_call_count)
     with _STATE_LOCK:
         state = _ensure_turn_state(
             tracer,
@@ -292,9 +332,15 @@ def on_pre_api_request(
             "hermes.api_mode": api_mode or "",
             "hermes.base_url": base_url or "",
             "hermes.api_call_count": api_call_count,
-            "input.value": _truncate(request_messages if request_messages is not None else user_message),
+            "input.value": _truncate(
+                request if request is not None
+                else request_messages if request_messages is not None
+                else user_message
+            ),
             "input.mime_type": "application/json",
         }
+        if api_request_id:
+            llm_attrs["hermes.api_request_id"] = api_request_id
         if state.handoff_id:
             llm_attrs["handoff.id"] = state.handoff_id
         state.generations[req_key] = tracer.start_span(
@@ -311,9 +357,11 @@ def on_post_api_request(
     session_id: str = "",
     model: str = "",
     api_call_count: int = 0,
+    api_request_id: str = "",
     api_duration: float = 0.0,
     finish_reason: str = "",
     usage: Any = None,
+    response: Any = None,
     assistant_message: Any = None,
     assistant_content_chars: int = 0,
     assistant_tool_call_count: int = 0,
@@ -323,7 +371,7 @@ def on_post_api_request(
     if tracer is None:
         return
     key = _turn_key(turn_id=turn_id, task_id=task_id, session_id=session_id)
-    req_key = str(api_call_count or 0)
+    req_key = _api_request_key(api_request_id, api_call_count)
     with _STATE_LOCK:
         state = _TURNS.get(key)
         span = state.generations.pop(req_key, None) if state else None
@@ -345,6 +393,8 @@ def on_post_api_request(
             span.set_attribute("llm.duration_s", round(float(api_duration), 4))
 
         out_payload: Dict[str, Any] = {}
+        if response is not None:
+            out_payload["response"] = response
         if assistant_message is not None:
             content = getattr(assistant_message, "content", None)
             tcs = getattr(assistant_message, "tool_calls", None) or []
@@ -359,7 +409,7 @@ def on_post_api_request(
                     }
                     for tc in tcs
                 ]
-        else:
+        elif response is None:
             out_payload = {
                 "assistant_content_chars": assistant_content_chars,
                 "assistant_tool_call_count": assistant_tool_call_count,
@@ -367,6 +417,60 @@ def on_post_api_request(
         span.set_attribute("output.value", _truncate(out_payload))
         span.set_attribute("output.mime_type", "application/json")
         span.set_status(Status(StatusCode.OK))
+    finally:
+        span.end()
+
+
+def on_api_request_error(
+    *,
+    task_id: str = "",
+    turn_id: str = "",
+    api_request_id: str = "",
+    session_id: str = "",
+    model: str = "",
+    api_call_count: int = 0,
+    api_duration: float = 0.0,
+    status_code: Optional[int] = None,
+    retry_count: Optional[int] = None,
+    max_retries: Optional[int] = None,
+    retryable: Optional[bool] = None,
+    reason: Optional[str] = None,
+    error: Any = None,
+    **_: Any,
+) -> None:
+    """Close failed provider attempts instead of leaving dangling LLM spans."""
+    tracer = _get_tracer()
+    if tracer is None:
+        return
+    key = _turn_key(turn_id=turn_id, task_id=task_id, session_id=session_id)
+    req_key = _api_request_key(api_request_id, api_call_count)
+    with _STATE_LOCK:
+        state = _TURNS.get(key)
+        span = state.generations.pop(req_key, None) if state else None
+    if span is None:
+        return
+
+    try:
+        if model:
+            span.set_attribute("llm.model_name", model)
+        if api_request_id:
+            span.set_attribute("hermes.api_request_id", api_request_id)
+        if api_duration:
+            span.set_attribute("llm.duration_s", round(float(api_duration), 4))
+        if status_code is not None:
+            span.set_attribute("http.response.status_code", int(status_code))
+        if retry_count is not None:
+            span.set_attribute("hermes.retry_count", int(retry_count))
+        if max_retries is not None:
+            span.set_attribute("hermes.max_retries", int(max_retries))
+        if retryable is not None:
+            span.set_attribute("hermes.retryable", bool(retryable))
+        if reason:
+            span.set_attribute("hermes.error.reason", str(reason))
+        span.set_attribute("output.value", _truncate(error))
+        span.set_attribute("output.mime_type", "application/json")
+        error_message = error.get("message") if isinstance(error, dict) else str(error or reason or "provider request failed")
+        span.set_status(Status(StatusCode.ERROR, str(error_message)))
     finally:
         span.end()
 
@@ -474,6 +578,22 @@ def on_post_llm_call(
             reply_handoff = _extract_handoff_id(str(assistant_response))
             if reply_handoff:
                 state.root_span.set_attribute("handoff.reply_id", reply_handoff)
+            handoff_id = state.handoff_id or reply_handoff
+            if handoff_id and not state.reply_recorded and _TRACER is not None:
+                reply_span = _TRACER.start_span(
+                    "handoff.reply",
+                    context=state.root_ctx,
+                    attributes={
+                        "openinference.span.kind": "CHAIN",
+                        "handoff.id": handoff_id,
+                        "handoff.source": "hermes",
+                        "handoff.target": "openclaw",
+                        "output.value": _truncate(assistant_response),
+                        "output.mime_type": "text/plain",
+                    },
+                )
+                reply_span.end()
+                state.reply_recorded = True
 
 
 def on_session_end(
@@ -503,6 +623,12 @@ def on_session_end(
                 tool_span.end()
             except Exception:
                 pass
+        for spans in list(state.pending_tools_by_name.values()):
+            for tool_span in list(spans):
+                try:
+                    tool_span.end()
+                except Exception:
+                    pass
         if interrupted or not completed:
             state.root_span.set_status(Status(StatusCode.ERROR, "interrupted" if interrupted else "incomplete"))
         else:
@@ -520,6 +646,7 @@ def register(ctx) -> None:
     ctx.register_hook("pre_gateway_dispatch", on_pre_gateway_dispatch)
     ctx.register_hook("pre_api_request", on_pre_api_request)
     ctx.register_hook("post_api_request", on_post_api_request)
+    ctx.register_hook("api_request_error", on_api_request_error)
     ctx.register_hook("pre_tool_call", on_pre_tool_call)
     ctx.register_hook("post_tool_call", on_post_tool_call)
     ctx.register_hook("post_llm_call", on_post_llm_call)

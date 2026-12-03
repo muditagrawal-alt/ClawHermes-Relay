@@ -5,7 +5,7 @@
   },
   "display_information": {
     "name": "Hermes",
-    "description": "Hermes SEO/AEO Research Agent",
+    "description": "Hermes Evidence-Based Research Agent",
     "background_color": "#1a1a2e"
   },
   "features": {
@@ -21,7 +21,7 @@
     "slash_commands": [
       {
         "command": "/hermes",
-        "description": "Talk to Hermes or run a subcommand",
+      "description": "Research a topic or run a subcommand",
         "should_escape": false,
         "usage_hint": "[subcommand] [args]"
       },

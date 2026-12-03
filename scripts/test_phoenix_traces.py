@@ -17,6 +17,10 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 
 def main() -> int:
     load_dotenv()
+    existing_no_proxy = os.environ.get("NO_PROXY", "")
+    loopback_hosts = "127.0.0.1,localhost,::1"
+    os.environ["NO_PROXY"] = f"{existing_no_proxy},{loopback_hosts}".strip(",")
+    os.environ["no_proxy"] = os.environ["NO_PROXY"]
     port = os.getenv("PHOENIX_PORT", "6006")
     project = os.getenv("PHOENIX_PROJECT_NAME", "claw-hermes-relay")
     base_url = f"http://127.0.0.1:{port}"
