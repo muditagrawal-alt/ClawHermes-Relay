@@ -1,31 +1,15 @@
 1
-00:00:00,000 --> 00:00:05,000
-A teammate asks OpenClaw to research three search visibility queries.
+00:00:00,000 --> 00:00:14,000
+Request: check OpenClaw visibility across three public queries.
 
 2
-00:00:05,000 --> 00:00:08,000
-OpenClaw acknowledges the request and delegates it to Hermes.
+00:00:14,000 --> 00:00:22,000
+OpenClaw acknowledges and delegates the research to Hermes.
 
 3
-00:00:08,000 --> 00:00:14,000
-Hermes researches each query and inspects a relevant source.
+00:00:22,000 --> 00:00:39,000
+Hermes returns cited findings and scope limits in Slack.
 
 4
-00:00:14,000 --> 00:00:20,000
-Hermes returns cited findings and states the limits of the research.
-
-5
-00:00:20,000 --> 00:00:27,000
-OpenClaw turns Hermes’s findings into a concise team summary.
-
-6
-00:00:27,000 --> 00:00:32,000
-Both agents’ messages stay together in the Slack thread.
-
-7
-00:00:32,000 --> 00:00:38,000
-Phoenix links the Slack run to Hermes’s agent span.
-
-8
-00:00:38,000 --> 00:00:44,000
-Searches, page extraction, model calls, and handoff are traced.
+00:00:39,000 --> 00:00:59,000
+Phoenix trace: handoff, searches, extraction, and reply.

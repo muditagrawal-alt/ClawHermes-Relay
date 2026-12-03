@@ -91,7 +91,9 @@ This posts three clearly labeled demo requests in separate threads and waits for
 
 ### Demo video
 
-[Watch the SEO/AEO handoff replay](docs/demo/openclaw-hermes-seo-demo.mp4) with bottom-centre captions and background music. It is assembled from a successful live Slack thread and Phoenix relay events, rather than a raw desktop screen recording. The separate [SRT subtitles](docs/demo/openclaw-hermes-seo-demo.srt) and [music attribution](docs/demo/ATTRIBUTION.md) are included alongside it.
+[Watch the 59-second SEO/AEO workflow recording](docs/demo/openclaw-hermes-seo-demo.mp4). It shows the Slack request, OpenClaw handoff, Hermes research reply, and matching Phoenix trace. The idle Slack wait is cut; active footage remains at normal speed. It has bottom-centre captions and quiet background music. See the separate [SRT subtitles](docs/demo/openclaw-hermes-seo-demo.srt) and [music attribution](docs/demo/ATTRIBUTION.md).
+
+Evidence screenshots: [Slack conversation](docs/demo/slack-conversation.png), [Phoenix trace overview](docs/demo/phoenix-trace-overview.png), and [Phoenix span tree](docs/demo/phoenix-span-tree.png).
 
 ## Tracing
 
