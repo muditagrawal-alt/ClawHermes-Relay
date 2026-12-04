@@ -1,45 +1,84 @@
-# OpenClaw × Hermes Slack Research Relay
+<div align="center">
 
-Two open-source agents collaborate in Slack on evidence-based research. OpenClaw owns request intake, task framing, delegation, and the final team-facing answer. Hermes Agent by Nous Research owns web research, source inspection, and cited findings. Arize Phoenix records the agents' runs, tool calls, and handoff under a shared correlation ID.
+<a href="docs/demo/openclaw-hermes-slack-phoenix-demo.mp4">
+  <img src="docs/demo/openclaw-hermes-demo-thumbnail.png" alt="ClawHermes Relay demo: OpenClaw and Hermes collaborating in Slack with traces in Phoenix" width="860">
+</a>
 
-**Tags:** `openclaw` · `hermes-agent` · `slack` · `multi-agent` · `agent-observability` · `arize-phoenix` · `opentelemetry` · `seo` · `aeo`
+# ClawHermes Relay
+
+### Two agents. One Slack thread. A trace for every handoff.
+
+A local-first reference project for evidence-based SEO/AEO research. OpenClaw coordinates the work, Hermes Agent by Nous Research gathers cited findings, and Arize Phoenix makes the run inspectable end to end.
+
+[Watch the demo](#demo) · [Explore the architecture](#architecture) · [Get started](#quick-start) · [Run the E2E workflow](#run-the-slack-workflow)
+
+<br>
+
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![Slack Socket Mode](https://img.shields.io/badge/Slack-Socket%20Mode-4A154B?logo=slack&logoColor=white)
+![OpenTelemetry](https://img.shields.io/badge/Tracing-OpenTelemetry-7B61FF?logo=opentelemetry&logoColor=white)
+![Arize Phoenix](https://img.shields.io/badge/Observability-Arize%20Phoenix-222222)
+
+</div>
 
 ## About
 
-ClawHermes Relay is an open-source example of two distinct agents collaborating in one Slack thread. It demonstrates an SEO/AEO research workflow, with correlated OpenTelemetry traces in Phoenix so the team can inspect the request, delegation, model calls, web tools, and replies.
+ClawHermes Relay demonstrates a practical multi-agent workflow inside a Slack channel. A teammate gives OpenClaw a research brief; OpenClaw delegates source gathering to Hermes in the same thread; Hermes returns cited evidence; and OpenClaw posts the team-facing synthesis. OpenTelemetry spans connect the handoff and tool activity in Phoenix under a shared handoff ID.
+
+This is a runnable integration example intended for local evaluation and extension. It does not include a hosted service or managed Slack app.
+
+## At a glance
+
+| Workflow stage | Agent | Responsibility |
+| --- | --- | --- |
+| Coordinate | OpenClaw | Receive the Slack request, define the research brief, delegate, and synthesize the answer |
+| Research | Hermes Agent | Search the web, inspect sources, and return cited findings with limitations |
+| Inspect | Arize Phoenix | Follow agent runs, model and tool spans, and the correlated handoff |
+
+## Contents
+
+- [Demo](#demo)
+- [How the collaboration works](#how-the-collaboration-works)
+- [Architecture](#architecture)
+- [Tech stack](#tech-stack)
+- [Quick start](#quick-start)
+- [Run the Slack workflow](#run-the-slack-workflow)
+- [Tracing and data handling](#tracing-and-data-handling)
+- [Validation](#validation)
+- [Troubleshooting](#troubleshooting)
 
 ## Demo
 
-[![Watch the Slack-to-Phoenix demo](docs/demo/openclaw-hermes-demo-thumbnail.png)](docs/demo/openclaw-hermes-slack-phoenix-demo.mp4)
+[![Play the Slack-to-Phoenix demo](docs/demo/openclaw-hermes-demo-thumbnail.png)](docs/demo/openclaw-hermes-slack-phoenix-demo.mp4)
 
-[Watch the 61-second demo](docs/demo/openclaw-hermes-slack-phoenix-demo.mp4) · [Subtitles](docs/demo/openclaw-hermes-slack-phoenix-demo.srt) · [Music and edit credits](docs/demo/ATTRIBUTION.md)
+[Play the 61-second demo](docs/demo/openclaw-hermes-slack-phoenix-demo.mp4) · [Subtitles](docs/demo/openclaw-hermes-slack-phoenix-demo.srt) · [Music and edit credits](docs/demo/ATTRIBUTION.md)
 
-The refreshed 16:9 cut opens on the title card, then shows Slack and Phoenix app views without the desktop menu or browser frame. It shows the teammate request, OpenClaw's handoff, Hermes's findings, and the matching trace; the source recording ends before OpenClaw's final synthesis. The live Slack E2E suite verifies that final reply separately. Captions float at bottom center in white with a dark outline and no box. This edit reuses [`openclaw-hermes-seo-demo.mp4`](docs/demo/openclaw-hermes-seo-demo.mp4) with a new title card, music mix, app-focused crop, and presentation edit.
+The 16:9 edit opens on a title card, then shows Slack and Phoenix cropped to the app views. It includes the teammate request, OpenClaw's handoff, Hermes's findings, and the corresponding trace. The source recording ends before OpenClaw's final synthesis; the full Slack E2E workflow verifies that final reply separately. Captions float at the bottom center with an outline and no subtitle box.
 
-### Screenshots and GIFs
+### Screenshots and short clips
 
-| Stage | Screenshot | Short GIF |
+| Workflow moment | Screenshot | GIF |
 | --- | --- | --- |
-| Slack request and handoff | <a href="docs/demo/screenshots/slack-handoff.png"><img src="docs/demo/screenshots/slack-handoff.png" alt="Slack SEO/AEO request and agent handoff" width="480"></a> | <img src="docs/demo/gifs/slack-handoff.gif" alt="Slack handoff clip" width="360"> |
-| Hermes findings | <a href="docs/demo/screenshots/hermes-findings.png"><img src="docs/demo/screenshots/hermes-findings.png" alt="Hermes cited research findings in the Slack thread" width="480"></a> | <img src="docs/demo/gifs/hermes-findings.gif" alt="Hermes findings clip" width="360"> |
-| Phoenix trace | <a href="docs/demo/screenshots/phoenix-trace.png"><img src="docs/demo/screenshots/phoenix-trace.png" alt="Phoenix trace with agent and tool spans" width="480"></a> | <img src="docs/demo/gifs/phoenix-trace.gif" alt="Phoenix trace clip" width="360"> |
+| Slack request and handoff | <a href="docs/demo/screenshots/slack-handoff.png"><img src="docs/demo/screenshots/slack-handoff.png" alt="Slack research request and OpenClaw handoff to Hermes" width="440"></a> | <img src="docs/demo/gifs/slack-handoff.gif" alt="Short clip of the Slack request and handoff" width="320"> |
+| Hermes findings | <a href="docs/demo/screenshots/hermes-findings.png"><img src="docs/demo/screenshots/hermes-findings.png" alt="Hermes returns cited research findings in the Slack thread" width="440"></a> | <img src="docs/demo/gifs/hermes-findings.gif" alt="Short clip of Hermes replying with findings" width="320"> |
+| Phoenix trace | <a href="docs/demo/screenshots/phoenix-trace.png"><img src="docs/demo/screenshots/phoenix-trace.png" alt="Phoenix trace showing agent and tool spans" width="440"></a> | <img src="docs/demo/gifs/phoenix-trace.gif" alt="Short clip of the correlated Phoenix trace" width="320"> |
 
-## What the agents do
+## How the collaboration works
 
-The demonstrated use case is SEO/AEO visibility research. A teammate can ask OpenClaw to check a brand across public search queries. The same protocol also supports product comparisons, technical documentation questions, fact checks, and other research tasks.
+The example use case is SEO/AEO visibility research. A teammate asks OpenClaw to check a brand across a set of public search queries. OpenClaw owns coordination; Hermes owns external research and evidence collection.
 
-1. A teammate mentions `@OpenClaw` in the shared Slack channel and gives the objective, constraints, and audience.
-2. OpenClaw frames the task, creates a handoff ID, and delegates the research with evidence requirements to `@Hermes` in the same thread.
-3. Hermes searches the web, inspects relevant pages, and replies in-thread with findings, source URLs, and gaps.
-4. OpenClaw synthesizes Hermes's evidence for the team, distinguishing sourced facts from inference, and closes the exchange.
+1. A teammate mentions @OpenClaw in the shared Slack channel and gives the objective, query set, constraints, and audience.
+2. OpenClaw creates a handoff ID and posts a research brief for @Hermes in the same thread.
+3. Hermes searches the web, inspects relevant pages, and replies with findings, source URLs, and gaps.
+4. OpenClaw summarizes the evidence for the team, separating sourced facts from inference.
 
-OpenClaw coordinates the request but does not do the external research. Its `messaging` tool profile denies `group:web` and `group:runtime`. Hermes owns source gathering and citations. For SEO/AEO work, direct AI answer-engine citations are reported as unchecked unless an answer engine was actually inspected.
+OpenClaw's messaging profile denies web and runtime tool groups, so it coordinates rather than performing the external research itself. For SEO/AEO tasks, direct AI answer-engine citations are marked unchecked unless an answer engine was actually inspected.
 
 Example request:
 
 > Check how OpenClaw appears for “OpenClaw AI agent framework,” “OpenClaw Slack integration,” and “OpenClaw OpenTelemetry tracing.” For each query, report whether the official domain appears, cite result URLs, note relevant competitors, inspect one relevant page, and state whether direct AI answer citations were checked. Delegate the web research to Hermes in this thread, then summarize the results.
 
-## System architecture
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -58,62 +97,54 @@ flowchart LR
     R --> P[Arize Phoenix<br/>traces and tool spans]
 ```
 
-The relay labels spans with the Phoenix project name and OpenInference fields. OpenClaw emits a `handoff.send` span; Hermes records the agent turn, model requests, tool calls, incoming handoff, and reply. Both sides use the same `handoff.id`, so a Slack exchange can be followed across their separate traces.
+The relay adds the Phoenix project name and OpenInference fields. OpenClaw emits `handoff.send`; Hermes records its agent turn, model requests, tool calls, incoming handoff, and reply. The shared `handoff.id` lets you follow one Slack exchange across the two agents' traces.
 
 ## Tech stack
 
-| Layer | Technology | Purpose |
+| Layer | Technology | Role |
 | --- | --- | --- |
-| Messaging | Slack Socket Mode | Shared channel and threaded agent handoffs |
+| Team interface | Slack Socket Mode | Shared channel and threaded agent conversation |
 | Orchestration | OpenClaw | Request intake, delegation, and final synthesis |
 | Research | Hermes Agent by Nous Research | Web research, source inspection, and citations |
 | Runtime and integration | Python 3.12, `uv`, Node.js | Relay, setup, verification, and agent runtimes |
 | Model providers | OpenRouter, Gemini, or local Ollama | Configurable model inference |
 | Search | `ddgs`, with optional Tavily or Firecrawl | Web search and page extraction |
-| Observability | OpenTelemetry, OpenInference, OTLP, Arize Phoenix | Correlated traces across both agents and tools |
+| Observability | OpenTelemetry, OpenInference, OTLP, Arize Phoenix | Correlated traces across agents and tools |
 
-## How to use
+## Quick start
 
-1. After setup, start the stack with `./scripts/run_stack_foreground.sh`.
-2. In the shared Slack channel, mention `@OpenClaw` and describe the research goal, query set, source expectations, and audience.
-3. OpenClaw posts a handoff in the same thread. Hermes replies with cited findings; OpenClaw returns the team summary.
-4. Open Phoenix at <http://127.0.0.1:6006> and search for the `[handoff:...]` ID from the Slack thread to inspect the correlated run and tool calls.
-5. To exercise all three example requests, use `.venv/bin/python scripts/run_slack_e2e.py --all` from another terminal.
+### Prerequisites
 
-## Requirements
+- macOS or Linux, Python 3.12, and [`uv`](https://docs.astral.sh/uv/).
+- The [OpenClaw](https://docs.openclaw.ai/install) and [Hermes Agent](https://hermes-agent.nousresearch.com/docs/getting-started/quickstart) command-line tools.
+- A Slack workspace where you can create and install two apps, enable Socket Mode, and invite both bots to a shared channel. Manifests are provided for [OpenClaw](manifests/openclaw-slack-manifest.json) and [Hermes](manifests/hermes-slack-manifest.json); see Slack's [app manifest guide](https://api.slack.com/reference/manifests).
+- Credentials for a supported LLM provider. Hermes needs a model with at least 64K context for multi-step tool use. Optional search provider credentials can improve search or page extraction; Hermes also supports its free DuckDuckGo search tool.
 
-- macOS or Linux with Python 3.12 and [`uv`](https://docs.astral.sh/uv/).
-- Installed [OpenClaw](https://docs.openclaw.ai/install) and [Hermes Agent](https://hermes-agent.nousresearch.com/docs/getting-started/quickstart) CLIs. Follow each project's current installation guide.
-- A Slack workspace where you can create or install two apps, enable Socket Mode, and invite both bots to a shared channel. This project includes manifests for both apps; see Slack's [app manifest guide](https://api.slack.com/reference/manifests).
-- Credentials for a supported LLM provider. Hermes needs a model with at least 64K context for multi-step tool use. Optional search-provider credentials can improve search or page extraction; Hermes can also use its free DuckDuckGo search tool.
+### 1. Install project dependencies
 
-## Setup
-
-### 1. Prepare the local environment
-
-Install OpenClaw, Hermes Agent, and `uv` using the linked official guides, then run:
+Install OpenClaw, Hermes Agent, and `uv` using their guides, then run:
 
 ```bash
 ./scripts/setup_env.sh
 ```
 
-The script creates `.venv` with Python 3.12, installs Phoenix and search dependencies, and installs the project plugins and research skill into your local OpenClaw and Hermes configuration.
+This creates `.venv` with Python 3.12, installs Phoenix and search dependencies, and installs the project plugins and research skill into the local agent configurations.
 
-### 2. Create the Slack apps
+### 2. Create and install Slack apps
 
-Create two Slack apps from [the OpenClaw manifest](manifests/openclaw-slack-manifest.json) and [the Hermes manifest](manifests/hermes-slack-manifest.json). For each app, enable Socket Mode, create an app-level `xapp-...` token with `connections:write`, install the app to your workspace, and invite its bot to the collaboration channel.
+Create two Slack apps from the manifests linked above. For each app, enable Socket Mode, create an app-level `xapp-...` token with `connections:write`, install the app to your workspace, and invite its bot to the collaboration channel.
 
-### 3. Add local credentials
+### 3. Configure credentials
 
 ```bash
 cp .env.example .env
 ```
 
-Set both Slack bot tokens (`xoxb-...`), app tokens (`xapp-...`), and `SLACK_COLLAB_CHANNEL_ID`. The end-to-end runner also needs `SLACK_HUMAN_USER_TOKEN` (`xoxp-...`) with permission to post in that channel; it starts each test as a human so OpenClaw receives a teammate request. Optionally set `SLACK_HUMAN_USER_IDS` to restrict who may invoke the agents.
+Set both bot tokens (`xoxb-...`), both app tokens (`xapp-...`), and `SLACK_COLLAB_CHANNEL_ID`. To run the E2E workflow, also set `SLACK_HUMAN_USER_TOKEN` (`xoxp-...`) with permission to post in that channel. Set `SLACK_HUMAN_USER_IDS` if you want to restrict who can invoke the agents.
 
-Choose `LLM_PROVIDER=auto`, `openrouter`, `gemini`, or `ollama` and set the corresponding model credentials in `.env`. `auto` prefers OpenRouter when configured, then Gemini. For Ollama, run the local daemon and set its base URL and model. Tavily or Firecrawl credentials are optional.
+Choose `LLM_PROVIDER=auto`, `openrouter`, `gemini`, or `ollama` and configure the matching credentials. `auto` prefers OpenRouter when configured, then Gemini. For Ollama, run the local daemon and set its base URL and model. Tavily and Firecrawl credentials are optional.
 
-Keep `.env` on your machine. It is gitignored; never commit it, paste token values into issues, or include it in screenshots or screen recordings. Runtime agent credentials are written under your user configuration with restricted permissions.
+Keep `.env` on your machine. It is gitignored; never commit it or paste token values into issues, screenshots, or recordings. Runtime agent credentials are written under your user configuration with restricted permissions.
 
 ### 4. Sync agent configuration
 
@@ -123,39 +154,47 @@ Keep `.env` on your machine. It is gitignored; never commit it, paste token valu
 
 This validates both Slack bot tokens with `auth.test`, resolves bot IDs, validates OpenClaw's config, and configures both agents for the selected channel.
 
-### 5. Start and verify the stack
+## Run the Slack workflow
 
-In terminal 1, start Phoenix, the OTLP relay, OpenClaw, and Hermes:
+Start Phoenix, the OTLP relay, OpenClaw, and Hermes in the foreground:
 
 ```bash
 ./scripts/run_stack_foreground.sh
 ```
 
-In terminal 2, verify that Phoenix, the relay, and Slack bot credentials are reachable, then run all Slack cases:
+In a second terminal, check service connectivity and run all three Slack scenarios:
 
 ```bash
 .venv/bin/python scripts/verify_e2e.py
 .venv/bin/python scripts/run_slack_e2e.py --all
 ```
 
-The runner posts three clearly labeled requests as the configured human user in separate Slack threads and waits for both agents. It checks the delegation target, Hermes's research reply, exactly one OpenClaw synthesis, consistent handoff IDs, and the correlated Phoenix handoff, agent, and tool spans. The messages remain visible in the configured Slack channel.
+The runner posts three labeled requests as the configured human user in separate Slack threads and waits for both agents. It checks the delegation target, Hermes's research reply, exactly one OpenClaw synthesis, matching handoff IDs, and the correlated Phoenix handoff, agent, and tool spans. Test messages remain visible in the configured Slack channel.
 
-To run one case, choose `--case seo-aeo`, `--case product-comparison`, or `--case technical-docs`. For a detached stack, use `./scripts/start_stack.sh` and stop it with `./scripts/stop_stack.sh`. The foreground supervisor stops all four services when you press Ctrl-C. Logs are written under `logs/`.
+To run one scenario, use `--case seo-aeo`, `--case product-comparison`, or `--case technical-docs`. For a detached stack, use `./scripts/start_stack.sh` and stop it with `./scripts/stop_stack.sh`. Press Ctrl-C to stop all four foreground services. Logs are written under `logs/`.
 
-## Tracing in Phoenix
+## Tracing and data handling
 
-Open Phoenix at <http://127.0.0.1:6006>. Both agents send OTLP/HTTP spans through <http://127.0.0.1:4318>. Search for the shared `handoff.id` to inspect the OpenClaw delegation and Hermes's trace, including model calls and web tools. The relay logs accepted span names and counts in `logs/otel-relay.log`.
+Open Phoenix at <http://127.0.0.1:6006>. Both agents send OTLP/HTTP spans through <http://127.0.0.1:4318>. Search for the shared `handoff.id` to inspect OpenClaw's delegation and Hermes's trace, including model calls and web tools. The relay logs accepted span names and counts in `logs/otel-relay.log`.
 
-The project enables `captureContent`, so spans include request and response content as well as tool inputs and results. Treat Phoenix data and logs as sensitive when using real customer or private business content. To inspect Slack threads from the command line, run `.venv/bin/python scripts/poll_slack_thread.py`; to list recent Phoenix spans, run `.venv/bin/python scripts/inspect_phoenix_traces.py`.
+This project enables `captureContent`, so spans include request and response content, tool inputs, and results. Treat Phoenix data and logs as sensitive when using real customer or private business content. Inspect Slack threads with `.venv/bin/python scripts/poll_slack_thread.py`; list recent Phoenix spans with `.venv/bin/python scripts/inspect_phoenix_traces.py`.
 
 ## Validation
 
-The most recent full Slack run passed all three cases: SEO/AEO visibility, product comparison, and technical documentation. Each case verified the human request, OpenClaw-to-Hermes handoff, Hermes reply, single OpenClaw synthesis, and correlated Phoenix spans.
+The recorded full Slack run passed all three scenarios: SEO/AEO visibility, product comparison, and technical documentation. Each scenario verified the human request, OpenClaw-to-Hermes handoff, Hermes reply, single OpenClaw synthesis, and correlated Phoenix spans. Run the commands above to reproduce the workflow in your workspace.
 
 ## Troubleshooting
 
-- **Slack Socket Mode returns `403`:** check that Socket Mode is enabled and that the app-level token belongs to that app and has `connections:write`. Replace it in `.env` and rerun `sync_config.py`.
+- **Slack Socket Mode returns `403`:** confirm Socket Mode is enabled and the app-level token belongs to that app and has `connections:write`; update `.env` and rerun `sync_config.py`.
 - **`auth.test` fails:** reinstall the relevant Slack app and update its bot token in `.env`.
-- **A bot does not respond:** invite both bots to the channel, check the channel ID, and mention the intended starting bot. The peer replies only when explicitly mentioned in the handoff thread.
-- **Phoenix has no spans:** check `logs/otel-relay.log`, `logs/openclaw.log`, and Hermes logs under `~/.hermes/logs/`; confirm that both agents target the relay at port 4318.
-- **Hermes cannot use its tools:** check the selected model's context length and provider configuration, then review Hermes gateway and plugin logs.
+- **A bot does not respond:** invite both bots to the channel, confirm the channel ID, and mention the intended starting bot. The peer replies only when explicitly mentioned in the handoff thread.
+- **Phoenix has no spans:** check `logs/otel-relay.log`, `logs/openclaw.log`, and Hermes logs under `~/.hermes/logs/`; confirm both agents target the relay on port 4318.
+- **Hermes cannot use its tools:** confirm the selected model's context length and provider configuration, then review Hermes gateway and plugin logs.
+
+---
+
+<div align="center">
+
+Topics: `aeo` · `ai-agents` · `arize-phoenix` · `hermes-agent` · `multi-agent` · `observability` · `openclaw` · `opentelemetry` · `research-assistant` · `seo` · `slack`
+
+</div>
