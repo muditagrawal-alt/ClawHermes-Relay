@@ -45,6 +45,7 @@ This is a runnable integration example intended for local evaluation and extensi
 - [Run the Slack workflow](#run-the-slack-workflow)
 - [Tracing and data handling](#tracing-and-data-handling)
 - [Validation](#validation)
+- [Benchmarking](#benchmarking)
 - [Troubleshooting](#troubleshooting)
 
 ## Demo
@@ -181,7 +182,36 @@ This project enables `captureContent`, so spans include request and response con
 
 ## Validation
 
-The recorded full Slack run passed all three scenarios: SEO/AEO visibility, product comparison, and technical documentation. Each scenario verified the human request, OpenClaw-to-Hermes handoff, Hermes reply, single OpenClaw synthesis, and correlated Phoenix spans. Run the commands above to reproduce the workflow in your workspace.
+The recorded full Slack run passed all three project scenarios: SEO/AEO visibility, product comparison, and technical documentation. Each scenario verified the human request, OpenClaw-to-Hermes handoff, Hermes reply, single OpenClaw synthesis, and correlated Phoenix spans. Run the commands above to reproduce the workflow in your workspace.
+
+### Benchmarking
+
+The runners below use the live Slack agents and verify trace correlation in Phoenix. They send real messages to the configured channel. Transcripts and benchmark answers are saved under the gitignored `logs/benchmarks/` directory.
+
+Run the fixed 10-question sample from the April 21, 2026 [FreshQA release](https://github.com/freshllms/freshqa):
+
+```bash
+.venv/bin/python scripts/run_freshqa_benchmark.py --timeout 900
+```
+
+Run the deterministic 10-question [BrowseComp](https://openai.com/index/browsecomp/) pilot in two Slack requests:
+
+```bash
+.venv/bin/python scripts/run_browsecomp_benchmark.py --offset 0 --limit 5
+.venv/bin/python scripts/run_browsecomp_benchmark.py --offset 5 --limit 5
+```
+
+Run the 10-query SEO/AEO visibility sample as four batches of up to three queries. Each run records a five-result DuckDuckGo snapshot for comparison with the agent findings:
+
+```bash
+for batch in 1 2 3 4; do
+  .venv/bin/python scripts/run_seo_aeo_benchmark.py --batch "$batch" --timeout 600
+done
+```
+
+FreshQA and BrowseComp transcripts contain gold answers for manual review; SEO/AEO artifacts contain result snapshots. These are small focused pilots, not leaderboard scores. The current run's workflow checks, answer review, and limitations are documented in the [benchmark report](docs/benchmark-results.md).
+
+**Latest pilot (2026-12-04):** all three project E2E scenarios and the FreshQA workflow passed Slack/Phoenix checks; FreshQA received 8 clear matches and 2 partial answers in manual review. BrowseComp scored 0/10 exact answers, and the SEO/AEO sample surfaced a mismatch between the recorded search snapshots and agent findings. These results show that tracing and handoffs work, while research accuracy needs improvement.
 
 ## Troubleshooting
 

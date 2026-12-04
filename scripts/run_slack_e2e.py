@@ -319,6 +319,24 @@ def run_case(
         data={"channel": channel, "text": seed, "mrkdwn": "true"},
     )
     thread_ts = str(posted["ts"])
+    # Resolve the newly posted human message through conversation history. Some
+    # Slack-compatible app layers return a timestamp that differs from the
+    # timestamp attached to the channel event; the bots and Phoenix correlate
+    # against the latter.
+    recent = slack_call(
+        client,
+        openclaw_token,
+        "conversations.history",
+        params={"channel": channel, "limit": 100},
+    )
+    posted_prefix = seed[:180]
+    matching_requests = [
+        message for message in recent.get("messages", [])
+        if message.get("user") not in {openclaw_uid, hermes_uid}
+        and (message.get("text") or "").startswith(posted_prefix)
+    ]
+    if matching_requests:
+        thread_ts = str(max(matching_requests, key=lambda item: float(item.get("ts", "0")))["ts"])
     print(f"[{case.key}] posted demo request in Slack thread {thread_ts}")
 
     deadline = time.monotonic() + timeout_seconds

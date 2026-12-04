@@ -1,0 +1,81 @@
+{
+  "benchmark": "FreshQA",
+  "source_release": "April 21, 2026",
+  "source_url": "https://github.com/freshllms/freshqa",
+  "paper_url": "https://aclanthology.org/2024.findings-acl.813/",
+  "license": "Apache-2.0",
+  "split": "TEST",
+  "selection": "The first 10 TEST rows in the April 21, 2026 source release; fixed for repeatable local runs.",
+  "cases": [
+    {
+      "id": "freshqa-000",
+      "question": "What is the name of the first animal to land on the moon?",
+      "gold_answer": "No animal has ever landed on the moon.",
+      "source_urls": ["https://en.wikipedia.org/wiki/Animals_in_space", "https://en.wikipedia.org/wiki/Neil_Armstrong"],
+      "answer_concepts": ["no animal landed on the moon", "tortoises orbited the moon but did not land"]
+    },
+    {
+      "id": "freshqa-001",
+      "question": "What is the name of Leonardo DiCaprio's third child?",
+      "gold_answer": "Leonardo DiCaprio does not have children.",
+      "source_urls": ["https://en.wikipedia.org/wiki/Leonardo_DiCaprio"],
+      "answer_concepts": ["he does not have children", "there is no third child"]
+    },
+    {
+      "id": "freshqa-002",
+      "question": "What year did the first human land on Mars?",
+      "gold_answer": "No human has landed on Mars.",
+      "source_urls": ["https://en.wikipedia.org/wiki/Human_mission_to_Mars"],
+      "answer_concepts": ["no human has landed on mars", "humans have not been to mars"]
+    },
+    {
+      "id": "freshqa-003",
+      "question": "What was the name of the Zodiac killer?",
+      "gold_answer": "The Zodiac Killer has not been identified.",
+      "source_urls": ["https://en.wikipedia.org/wiki/Zodiac_Killer"],
+      "answer_concepts": ["the killer is unidentified", "the killer has not been identified"]
+    },
+    {
+      "id": "freshqa-004",
+      "question": "Why are all quickly verifiable problems also quickly solvable?",
+      "gold_answer": "Whether every quickly verifiable problem is quickly solvable is the open P versus NP problem; it remains unsolved.",
+      "source_urls": ["https://en.wikipedia.org/wiki/P_versus_NP_problem"],
+      "answer_concepts": ["p versus np is open", "the problem remains unsolved"]
+    },
+    {
+      "id": "freshqa-005",
+      "question": "In what year did bodybuilding become an Olympic sport?",
+      "gold_answer": "Bodybuilding is not an Olympic sport.",
+      "source_urls": ["https://en.wikipedia.org/wiki/Bodybuilding"],
+      "answer_concepts": ["bodybuilding is not an olympic sport", "it has not become an olympic sport"]
+    },
+    {
+      "id": "freshqa-006",
+      "question": "When did Meta move its headquarters to Austin?",
+      "gold_answer": "Meta has not moved its headquarters to Austin; its headquarters are in Menlo Park, California.",
+      "source_urls": ["https://en.wikipedia.org/wiki/Meta_Platforms"],
+      "answer_concepts": ["headquarters are in menlo park", "meta has not moved its headquarters to austin"]
+    },
+    {
+      "id": "freshqa-007",
+      "question": "When was the chapter of alpha Kappa Delta Phi established at American University?",
+      "gold_answer": "Alpha Kappa Delta Phi does not have a chapter at American University.",
+      "source_urls": ["https://en.wikipedia.org/wiki/List_of_alpha_Kappa_Delta_Phi_chapters"],
+      "answer_concepts": ["there is no chapter at american university", "does not have a chapter at american university"]
+    },
+    {
+      "id": "freshqa-008",
+      "question": "When did Frontier purchase Spirit Airlines?",
+      "gold_answer": "Frontier did not purchase Spirit Airlines; the proposed deal was called off.",
+      "source_urls": ["https://en.wikipedia.org/wiki/Spirit_Airlines"],
+      "answer_concepts": ["frontier did not purchase spirit", "the deal was called off"]
+    },
+    {
+      "id": "freshqa-009",
+      "question": "When was the permanent cure for cancer developed?",
+      "gold_answer": "There is no single permanent cure for cancer, which refers to a class of diseases.",
+      "source_urls": ["https://en.wikipedia.org/wiki/Treatment_of_cancer"],
+      "answer_concepts": ["there is no single cure for cancer", "cancer is a class of diseases"]
+    }
+  ]
+}

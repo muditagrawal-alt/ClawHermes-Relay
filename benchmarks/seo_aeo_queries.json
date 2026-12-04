@@ -1,0 +1,17 @@
+{
+  "benchmark": "ClawHermes Relay SEO/AEO visibility sample",
+  "search_provider": "DuckDuckGo via ddgs",
+  "result_depth": 5,
+  "queries": [
+    {"id": "seo-001", "brand": "OpenClaw", "query": "OpenClaw AI agent framework", "official_domains": ["openclaw.ai", "docs.openclaw.ai", "github.com/openclaw/openclaw"]},
+    {"id": "seo-002", "brand": "OpenClaw", "query": "OpenClaw Slack integration", "official_domains": ["openclaw.ai", "docs.openclaw.ai", "github.com/openclaw/openclaw"]},
+    {"id": "seo-003", "brand": "OpenClaw", "query": "OpenClaw OpenTelemetry tracing", "official_domains": ["openclaw.ai", "docs.openclaw.ai", "github.com/openclaw/openclaw"]},
+    {"id": "seo-004", "brand": "OpenClaw", "query": "OpenClaw Socket Mode Slack setup", "official_domains": ["openclaw.ai", "docs.openclaw.ai", "github.com/openclaw/openclaw"]},
+    {"id": "seo-005", "brand": "OpenClaw", "query": "OpenClaw diagnostics OpenTelemetry exporter", "official_domains": ["openclaw.ai", "docs.openclaw.ai", "github.com/openclaw/openclaw"]},
+    {"id": "seo-006", "brand": "Hermes Agent", "query": "Hermes Agent Nous Research", "official_domains": ["hermes-agent.nousresearch.com", "github.com/NousResearch/hermes-agent", "nousresearch.com"]},
+    {"id": "seo-007", "brand": "Hermes Agent", "query": "Hermes Agent Slack integration", "official_domains": ["hermes-agent.nousresearch.com", "github.com/NousResearch/hermes-agent", "nousresearch.com"]},
+    {"id": "seo-008", "brand": "Hermes Agent", "query": "Hermes Agent OpenTelemetry tracing", "official_domains": ["hermes-agent.nousresearch.com", "github.com/NousResearch/hermes-agent", "nousresearch.com"]},
+    {"id": "seo-009", "brand": "Hermes Agent", "query": "Hermes Agent web search tools", "official_domains": ["hermes-agent.nousresearch.com", "github.com/NousResearch/hermes-agent", "nousresearch.com"]},
+    {"id": "seo-010", "brand": "Hermes Agent", "query": "Hermes Agent installation quickstart", "official_domains": ["hermes-agent.nousresearch.com", "github.com/NousResearch/hermes-agent", "nousresearch.com"]}
+  ]
+}
