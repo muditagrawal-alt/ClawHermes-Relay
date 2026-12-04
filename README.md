@@ -1,9 +1,5 @@
 <div align="center">
 
-<a href="docs/demo/openclaw-hermes-slack-phoenix-demo.mp4">
-  <img src="docs/demo/openclaw-hermes-demo-thumbnail.png" alt="ClawHermes Relay demo: OpenClaw and Hermes collaborating in Slack with traces in Phoenix" width="860">
-</a>
-
 # ClawHermes Relay
 
 ### Two agents. One Slack thread. A trace for every handoff.
@@ -18,6 +14,20 @@ A local-first reference project for evidence-based SEO/AEO research. OpenClaw co
 ![Slack Socket Mode](https://img.shields.io/badge/Slack-Socket%20Mode-4A154B?logo=slack&logoColor=white)
 ![OpenTelemetry](https://img.shields.io/badge/Tracing-OpenTelemetry-7B61FF?logo=opentelemetry&logoColor=white)
 ![Arize Phoenix](https://img.shields.io/badge/Observability-Arize%20Phoenix-222222)
+
+</div>
+
+## Demo
+
+<div align="center">
+
+<a href="docs/demo/openclaw-hermes-slack-phoenix-demo.mp4">
+  <img src="docs/demo/gifs/slack-handoff.gif" alt="Animated preview of OpenClaw handing a Slack research request to Hermes; click to watch the full demo" width="860">
+</a>
+
+<br>
+
+[▶ Watch the full 61-second Slack-to-Phoenix demo](docs/demo/openclaw-hermes-slack-phoenix-demo.mp4) · [Subtitles](docs/demo/openclaw-hermes-slack-phoenix-demo.srt) · [Music and edit credits](docs/demo/ATTRIBUTION.md)
 
 </div>
 
@@ -48,15 +58,7 @@ This is a runnable integration example intended for local evaluation and extensi
 - [Benchmarking](#benchmarking)
 - [Troubleshooting](#troubleshooting)
 
-## Demo
-
-[![Play the Slack-to-Phoenix demo](docs/demo/openclaw-hermes-demo-thumbnail.png)](docs/demo/openclaw-hermes-slack-phoenix-demo.mp4)
-
-[Play the 61-second demo](docs/demo/openclaw-hermes-slack-phoenix-demo.mp4) · [Subtitles](docs/demo/openclaw-hermes-slack-phoenix-demo.srt) · [Music and edit credits](docs/demo/ATTRIBUTION.md)
-
-The 16:9 edit opens on a title card, then shows Slack and Phoenix cropped to the app views. It includes the teammate request, OpenClaw's handoff, Hermes's findings, and the corresponding trace. The source recording ends before OpenClaw's final synthesis; the full Slack E2E workflow verifies that final reply separately. Captions float at the bottom center with an outline and no subtitle box.
-
-### Screenshots and short clips
+## Screenshots and short clips
 
 | Workflow moment | Screenshot | GIF |
 | --- | --- | --- |
