@@ -229,7 +229,18 @@ done
 
 FreshQA and BrowseComp transcripts contain gold answers for manual review; SEO/AEO artifacts contain result snapshots. These focused samples are not leaderboard scores. The current run's workflow checks, answer review, and limitations are documented in the [benchmark report](docs/benchmark-results.md).
 
-**Latest evaluation (2026-12-04):** the pre-sync 50-question baseline completed 25/25 Slack handoffs and recorded 510 Phoenix spans (46 correct, 2 partial, 1 incorrect, 1 abstention). The final-prompt rerun attempted 46/50 questions: 39 complete workflows, 7 attempted failures, and 4 not run. Manual review found 37 correct answers and 3 wrong among 40 answers returned; 31/40 triggered source-review flags, and 39/40 were labeled High confidence. These source flags are triage heuristics, not proof of support. BrowseComp scored 0/10 exact answers, and the SEO/AEO sample showed a mismatch with search snapshots. The workflow is traceable, but the agents are not reliable enough for unattended business decisions. FreshQA does not measure profit; use a business-specific query set and controlled traffic/conversion/margin experiment to test commercial value. See the [full benchmark report](docs/benchmark-results.md), [baseline manual audit](benchmarks/freshqa50_manual_audit.csv), and [final-prompt audit](benchmarks/freshqa50_v5_manual_audit.csv).
+### Latest benchmark results · 2026-12-04
+
+| Evaluation | Answer results | Workflow and tracing | What it tells us |
+| --- | --- | --- | --- |
+| FreshQA 50-question baseline, before prompt sync | 46 correct, 2 partial, 1 incorrect, 1 abstention | 25/25 Slack handoffs; 510 Phoenix spans | Complete baseline; its agent prompts differed from the current prompts. |
+| FreshQA final-prompt rerun | 37 correct and 3 incorrect among 40 answers; 10 unanswered | 39/50 complete workflows; 741 Phoenix spans across successful runs | 46/50 attempted; 4 not run after provider throttling. Source-review heuristics flagged 31/40 answers; 39/40 were labeled High confidence. |
+| BrowseComp sample | 0/10 exact answers | Phoenix traces recorded for both batches; second batch failed citation validation | Hard web-research questions remain unreliable. |
+| SEO/AEO sample | Search snapshot and agent findings disagreed | One batch completed; one timed out; the final four queries were not run | Treat visibility findings as unverified. |
+
+FreshQA correctness is a manual comparison with accepted answers; it does not confirm that cited pages support the claims. Source-review flags are triage heuristics, and Phoenix traces demonstrate observability rather than answer accuracy. The final-prompt run is incomplete and is not a full head-to-head comparison with the baseline. The current system is a working prototype and needs human source review before business use. FreshQA does not measure profit; test commercial value with brand-specific queries and a controlled experiment that tracks qualified visits, conversions, contribution margin, and research cost.
+
+Details: [benchmark report](docs/benchmark-results.md) · [baseline audit](benchmarks/freshqa50_manual_audit.csv) · [final-prompt audit](benchmarks/freshqa50_v5_manual_audit.csv)
 
 ## Troubleshooting
 
