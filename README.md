@@ -60,7 +60,7 @@ Import [manifests/openclaw-slack-manifest.json](manifests/openclaw-slack-manifes
 cp .env.example .env
 ```
 
-Set both bots' Slack bot and app tokens and `SLACK_COLLAB_CHANNEL_ID`. `LLM_PROVIDER` accepts `auto`, `openrouter`, `gemini`, or `ollama`; `auto` prefers OpenRouter when its key is present, then Gemini. `OPENROUTER_MODEL`, `GEMINI_MODEL`, and `OLLAMA_MODEL` select provider models. Gemini and Ollama context lengths can be set with `GEMINI_CONTEXT_LENGTH` and `OLLAMA_CONTEXT_LENGTH` (both must be at least 65,536 for Hermes). For Ollama, set `LLM_PROVIDER=ollama`, make sure the local daemon is running, and set `OLLAMA_BASE_URL` if it is not at `http://127.0.0.1:11434`. Optionally set `SLACK_HUMAN_USER_IDS` to restrict who can invoke the agents, and add a Tavily or Firecrawl key for search or page extraction.
+Set both bots' Slack bot and app tokens and `SLACK_COLLAB_CHANNEL_ID`. For the E2E runner, also set `SLACK_HUMAN_USER_TOKEN` to a human `xoxp-...` token with permission to post in the channel. The runner uses it for the initiating request so OpenClaw sees a teammate request rather than a bot-to-bot message. `LLM_PROVIDER` accepts `auto`, `openrouter`, `gemini`, or `ollama`; `auto` prefers OpenRouter when its key is present, then Gemini. `OPENROUTER_MODEL`, `GEMINI_MODEL`, and `OLLAMA_MODEL` select provider models. With the default Gemini model, OpenClaw falls back to `google/gemini-3.8-flash` if Flash-Lite is unavailable; set `OPENCLAW_FALLBACK_MODEL` to override the fallback. Gemini and Ollama context lengths can be set with `GEMINI_CONTEXT_LENGTH` and `OLLAMA_CONTEXT_LENGTH` (both must be at least 65,536 for Hermes). For Ollama, set `LLM_PROVIDER=ollama`, make sure the local daemon is running, and set `OLLAMA_BASE_URL` if it is not at `http://127.0.0.1:11434`. Optionally set `SLACK_HUMAN_USER_IDS` to restrict who can invoke the agents, and add a Tavily or Firecrawl key for search or page extraction.
 
 ### 4. Sync agent configuration
 
@@ -87,7 +87,7 @@ With the stack connected, run:
 .venv/bin/python scripts/run_slack_e2e.py --all
 ```
 
-This posts three clearly labeled demo requests in separate threads and waits for both agents to finish each handoff. It verifies the OpenClaw delegation, Hermes research reply, OpenClaw synthesis, repeated handoff ID, and matching Phoenix relay spans. The messages are visible in the configured Slack channel. To run one case, use `--case seo-aeo`, `--case product-comparison`, or `--case technical-docs`.
+This posts three clearly labeled demo requests as the configured human user in separate threads and waits for both agents to finish each handoff. It verifies the OpenClaw delegation, Hermes research reply, exactly one OpenClaw synthesis, repeated handoff ID, and the correlated Phoenix handoff, agent, and tool spans for that ID. The messages are visible in the configured Slack channel. To run one case, use `--case seo-aeo`, `--case product-comparison`, or `--case technical-docs`.
 
 ### Demo video
 

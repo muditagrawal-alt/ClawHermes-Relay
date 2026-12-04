@@ -89,6 +89,7 @@ def main() -> int:
     provider_choice = (env.get("LLM_PROVIDER", "auto") or "auto").strip().lower()
     openrouter_key = env.get("OPENROUTER_API_KEY", "")
     gemini_key = env.get("GEMINI_API_KEY", "")
+    fallback_model = env.get("OPENCLAW_FALLBACK_MODEL", "").strip()
     if provider_choice not in {"auto", "openrouter", "gemini", "ollama"}:
         raise RuntimeError("LLM_PROVIDER must be auto, openrouter, gemini, or ollama")
     use_openrouter = provider_choice == "openrouter" or (
@@ -120,6 +121,10 @@ def main() -> int:
             raise RuntimeError("GEMINI_CONTEXT_LENGTH must be at least 65536 for Hermes Agent")
         gemini_model = env.get("GEMINI_MODEL", "gemini-3.5-flash-lite") or "gemini-3.5-flash-lite"
         oc_primary_model = f"google/{gemini_model}"
+        # Retry OpenClaw's team-facing synthesis on a second Flash model when
+        # the low-latency primary is temporarily unavailable.
+        if not fallback_model and gemini_model == "gemini-3.5-flash-lite":
+            fallback_model = "google/gemini-3.8-flash"
         hermes_provider = "gemini"
         hermes_base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
         hermes_model = gemini_model
@@ -151,8 +156,12 @@ def main() -> int:
     agents_cfg = oc_cfg.setdefault("agents", {})
     defaults_cfg = agents_cfg.setdefault("defaults", {})
     defaults_cfg["workspace"] = str(oc_ws)
-    defaults_cfg.setdefault("model", {})["primary"] = oc_primary_model
+    model_settings = defaults_cfg.setdefault("model", {})
+    model_settings["primary"] = oc_primary_model
+    model_settings["fallbacks"] = [fallback_model] if fallback_model else []
     defaults_cfg.setdefault("models", {}).setdefault(oc_primary_model, {}).setdefault("params", {})["maxTokens"] = 4096
+    for fallback in model_settings["fallbacks"]:
+        defaults_cfg.setdefault("models", {}).setdefault(fallback, {}).setdefault("params", {})["maxTokens"] = 4096
     if provider_choice == "ollama":
         model_cfg = oc_cfg.setdefault("models", {})
         providers_cfg = model_cfg.setdefault("providers", {})
@@ -269,7 +278,9 @@ def main() -> int:
         "SLACK_BOT_TOKEN": hm_bot,
         "SLACK_APP_TOKEN": hm_app,
         "SLACK_ALLOWED_USERS": ",".join(sorted(set(human_ids + [oc_uid]))),
-        "SLACK_ALLOW_BOTS": "mentions",
+        # Let bot events reach the adapter's main routing check; strict mention
+        # gating remains enabled there and still requires Hermes to be addressed.
+        "SLACK_ALLOW_BOTS": "all",
         "SLACK_REQUIRE_MENTION": "true",
         "SLACK_STRICT_MENTION": "true",
         "SLACK_ALLOWED_CHANNELS": channel_id,
@@ -292,6 +303,22 @@ def main() -> int:
             "provider": hermes_provider,
             "base_url": hermes_base_url,
             "max_tokens": 4096,
+        }
+    )
+    # Hermes' global display config may enable every tool progress event.
+    # Slack cannot edit these into one live bubble, so progress posts appear
+    # as separate messages and can wake OpenClaw again inside the same thread.
+    # Keep the Slack handoff quiet until Hermes sends its single final reply.
+    display_cfg = hermes_cfg.setdefault("display", {})
+    platform_displays = display_cfg.setdefault("platforms", {})
+    slack_display = platform_displays.setdefault("slack", {})
+    slack_display.update(
+        {
+            "tool_progress": "off",
+            "interim_assistant_messages": False,
+            "long_running_notifications": False,
+            "busy_ack_detail": False,
+            "show_reasoning": False,
         }
     )
     if provider_choice == "ollama":
@@ -318,7 +345,7 @@ def main() -> int:
             "enabled": True,
             "require_mention": True,
             "strict_mention": True,
-            "allow_bots": "mentions",
+            "allow_bots": "all",
             "allowed_channels": sorted(set(allowed_channels + [channel_id])),
             "reply_in_thread": True,
         }
@@ -345,10 +372,14 @@ def main() -> int:
         {
             channel_id: (
                 f"You are Hermes Agent, the evidence-based research specialist collaborating with OpenClaw (<@{oc_uid}>). "
-                "Handle the specific research objective in the delegated [handoff:...] request, use appropriate public "
+                "Handle the specific research objective in the delegated [handoff:...] request. Copy its entire handoff ID exactly, "
+                "character for character, including any prefix; never shorten or replace it with the task name. "
+                "For example, [handoff:research-product-comparison-a7k3m2] must remain [handoff:research-product-comparison-a7k3m2]. "
+                "Use appropriate public "
                 "sources and web_search/web_extract where relevant, cite evidence, and state limitations. "
                 "Avoid terminal or approval-gated code execution for routine web research. "
-                f"Reply once in the same thread starting with <@{oc_uid}> [handoff:<id>] Research complete."
+                f"Reply once in the same thread in a single message under 3000 characters, starting with "
+                f"<@{oc_uid}> [handoff:<id>] Research complete. Do not send follow-up messages."
             )
         }
     )

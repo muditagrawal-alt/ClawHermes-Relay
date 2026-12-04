@@ -64,7 +64,8 @@ def main() -> int:
                 print(f"[FAIL] Arize Phoenix returned HTTP {r.status_code}")
                 failures += 1
         except Exception as exc:
-            print(f"[WARN] Arize Phoenix not reachable on :{phoenix_port} ({exc})")
+            print(f"[FAIL] Arize Phoenix not reachable on :{phoenix_port} ({exc})")
+            failures += 1
 
         relay_port = os.getenv("OTEL_RELAY_PORT", "4318")
         try:
@@ -75,7 +76,8 @@ def main() -> int:
                 print(f"[FAIL] OTLP Phoenix Relay health check failed (HTTP {r.status_code})")
                 failures += 1
         except Exception as exc:
-            print(f"[WARN] OTLP Phoenix Relay not reachable on :{relay_port} ({exc})")
+            print(f"[FAIL] OTLP Phoenix Relay not reachable on :{relay_port} ({exc})")
+            failures += 1
 
     print("\n=== Slack Bot Auth Checks ===")
     oc_uid = check_slack_token("OpenClaw Slack Bot", os.getenv("OPENCLAW_SLACK_BOT_TOKEN", ""))

@@ -142,14 +142,14 @@ def _api_request_key(api_request_id: str = "", api_call_count: int = 0) -> str:
     return f"call:{api_call_count or 0}"
 
 
-def _slack_meta_for_session(session_id: str) -> Dict[str, Any]:
+def _slack_meta_for_session(session_id: str, message_text: str = "") -> Dict[str, Any]:
     """Find Slack metadata for this conversation without a global 'latest' fallback.
 
     Hermes session IDs include the channel and thread timestamp. Matching both
     avoids attaching one channel's handoff to a concurrent run in another thread.
+    Some gateway versions expose only an opaque agent session ID, so exact
+    handoff IDs in the inbound message provide a safe secondary match.
     """
-    if not session_id:
-        return {}
     now = time.time()
     stale = [
         key for key, meta in _PENDING_SLACK_META.items()
@@ -157,11 +157,38 @@ def _slack_meta_for_session(session_id: str) -> Dict[str, Any]:
     ]
     for key in stale:
         _PENDING_SLACK_META.pop(key, None)
-    for cache_key, meta in reversed(list(_PENDING_SLACK_META.items())):
+
+    pending = list(_PENDING_SLACK_META.items())
+    for cache_key, meta in reversed(pending):
         channel_id = str(meta.get("channel_id") or "")
         thread_ts = str(meta.get("thread_ts") or "")
-        if channel_id and channel_id in session_id and (not thread_ts or thread_ts in session_id):
+        if (
+            session_id
+            and channel_id
+            and channel_id in session_id
+            and (not thread_ts or thread_ts in session_id)
+        ):
             return _PENDING_SLACK_META.pop(cache_key, meta)
+
+    message_handoffs = set(_extract_handoff_ids(message_text))
+    matching = [
+        (key, meta) for key, meta in pending
+        if meta.get("handoff_id") and meta.get("handoff_id") in message_handoffs
+    ]
+    if matching:
+        cache_key, meta = max(matching, key=lambda item: float(item[1].get("received_at", 0)))
+        return _PENDING_SLACK_META.pop(cache_key, meta)
+
+    recent = [
+        (key, meta) for key, meta in pending
+        if meta.get("handoff_id")
+        and now - float(meta.get("received_at", 0)) <= 60
+    ]
+    # A unique recent Slack dispatch is safe to associate when the gateway
+    # hides both the channel/thread key and the original message text.
+    if len(recent) == 1:
+        cache_key, meta = recent[0]
+        return _PENDING_SLACK_META.pop(cache_key, meta)
     return {}
 
 
@@ -178,10 +205,21 @@ def _evict_stale_locked() -> None:
 
 
 def _extract_handoff_id(text: str) -> str:
+    handoffs = _extract_handoff_ids(text)
+    return handoffs[0] if handoffs else ""
+
+
+def _extract_handoff_ids(text: str) -> list[str]:
     if not text:
-        return ""
-    match = _HANDOFF_RE.search(text)
-    return match.group(1) if match else ""
+        return []
+    handoffs = []
+    for match in _HANDOFF_RE.finditer(text):
+        handoff_id = match.group(1).strip()
+        # Prompts contain generic examples like [handoff:...]. Skip those and
+        # continue until the actual correlation tag in the Slack event appears.
+        if handoff_id and handoff_id != "...":
+            handoffs.append(handoff_id)
+    return handoffs
 
 
 def _ensure_turn_state(
@@ -200,10 +238,13 @@ def _ensure_turn_state(
 
     _evict_stale_locked()
     user_text = _truncate(user_message)
-    handoff_id = _extract_handoff_id(user_text)
-    slack_meta = _slack_meta_for_session(session_id)
+    slack_meta = _slack_meta_for_session(session_id, user_text)
+    # Prefer the exact Slack event text. Hermes' assembled prompt may include
+    # generic examples such as [handoff:...], which must not override the
+    # correlation ID captured by on_pre_gateway_dispatch.
+    handoff_id = str(slack_meta.get("handoff_id") or "").strip()
     if not handoff_id:
-        handoff_id = slack_meta.get("handoff_id", "")
+        handoff_id = _extract_handoff_id(user_text)
 
     span_name = f"hermes.handoff:{handoff_id}" if handoff_id else "hermes.agent.turn"
     attrs: Dict[str, Any] = {
@@ -259,7 +300,13 @@ def on_pre_gateway_dispatch(*, event: Any = None, **_: Any) -> None:
         source = getattr(event, "source", None)
         platform = getattr(getattr(source, "platform", None), "value", "") or ""
         chat_id = str(getattr(source, "chat_id", "") or "")
-        thread_ts = str(getattr(source, "thread_ts", "") or getattr(event, "message_id", "") or "")
+        thread_ts = str(
+            getattr(source, "thread_id", "")
+            or getattr(source, "thread_ts", "")
+            or getattr(event, "thread_ts", "")
+            or getattr(event, "message_id", "")
+            or ""
+        )
         user_id = str(getattr(source, "user_id", "") or "")
         text = str(getattr(event, "text", "") or "")
         handoff_id = _extract_handoff_id(text)

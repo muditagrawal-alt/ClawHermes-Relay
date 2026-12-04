@@ -35,6 +35,22 @@ export no_proxy="$NO_PROXY"
 PHOENIX_PORT="${PHOENIX_PORT:-6006}"
 PHOENIX_GRPC_PORT="${PHOENIX_GRPC_PORT:-4317}"
 OTEL_RELAY_PORT="${OTEL_RELAY_PORT:-4318}"
+OPENCLAW_PORT=18789
+
+assert_port_free() {
+  local port="$1" label="$2"
+  if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
+    echo "ERROR: ${label} port ${port} is already in use. Stop the existing process or choose another port." >&2
+    exit 1
+  fi
+}
+
+# Avoid false-ready reports from an older process answering a newly launched
+# service's health check (for example, Phoenix HTTP while the new gRPC bind fails).
+assert_port_free "$PHOENIX_PORT" "Phoenix HTTP"
+assert_port_free "$PHOENIX_GRPC_PORT" "Phoenix gRPC"
+assert_port_free "$OTEL_RELAY_PORT" "OTLP relay"
+assert_port_free "$OPENCLAW_PORT" "OpenClaw gateway"
 
 echo "Starting Arize Phoenix on http://127.0.0.1:${PHOENIX_PORT} (OTLP gRPC :${PHOENIX_GRPC_PORT})..."
 PHOENIX_HOST="127.0.0.1" PHOENIX_PORT="$PHOENIX_PORT" PHOENIX_GRPC_PORT="$PHOENIX_GRPC_PORT" PHOENIX_WORKING_DIR="$ROOT_DIR/phoenix_data" \
@@ -53,20 +69,35 @@ wait_for_service() {
     case "$label" in
       phoenix)
         if curl -sf "http://127.0.0.1:${PHOENIX_PORT}" >/dev/null 2>&1; then
-          echo "$label is ready."
-          return 0
+          sleep 1
+          if kill -0 "$pid" 2>/dev/null && curl -sf "http://127.0.0.1:${PHOENIX_PORT}" >/dev/null 2>&1; then
+            echo "$label is ready."
+            return 0
+          fi
+          echo "ERROR: $label exited immediately after becoming reachable. See $ROOT_DIR/logs/${label}.log" >&2
+          exit 1
         fi
         ;;
       otel-relay)
         if curl -sf "http://127.0.0.1:${OTEL_RELAY_PORT}/health" >/dev/null 2>&1; then
-          echo "$label is ready."
-          return 0
+          sleep 1
+          if kill -0 "$pid" 2>/dev/null && curl -sf "http://127.0.0.1:${OTEL_RELAY_PORT}/health" >/dev/null 2>&1; then
+            echo "$label is ready."
+            return 0
+          fi
+          echo "ERROR: $label exited immediately after becoming reachable. See $ROOT_DIR/logs/${label}.log" >&2
+          exit 1
         fi
         ;;
       openclaw)
-        if lsof -nP -iTCP:18789 -sTCP:LISTEN >/dev/null 2>&1; then
-          echo "$label is ready."
-          return 0
+        if lsof -nP -iTCP:"$OPENCLAW_PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+          sleep 1
+          if kill -0 "$pid" 2>/dev/null && lsof -nP -iTCP:"$OPENCLAW_PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+            echo "$label is ready."
+            return 0
+          fi
+          echo "ERROR: $label exited immediately after binding. See $ROOT_DIR/logs/${label}.log" >&2
+          exit 1
         fi
         ;;
     esac

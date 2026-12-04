@@ -24,6 +24,11 @@ def main() -> int:
     os.environ.setdefault("PHOENIX_PROJECT_NAME", "claw-hermes-relay")
 
     mod = load_plugin()
+    if mod._extract_handoff_id(
+        "System example [handoff:...] followed by request [handoff:research-smoke]"
+    ) != "research-smoke":
+        print("Hermes handoff extraction did not skip the generic placeholder")
+        return 1
 
     registered = {}
 
@@ -54,14 +59,17 @@ def main() -> int:
         source=types.SimpleNamespace(
             platform=types.SimpleNamespace(value="slack"),
             chat_id="C_TEST_CHANNEL",
-            thread_ts="1700000000.000050",
+            # Hermes SessionSource calls the parent timestamp thread_id.
+            thread_id="1700000000.000050",
             user_id="U_OPENCLAW",
         ),
     )
     registered["pre_gateway_dispatch"](event=event)
 
     turn_id = "turn-smoke-1"
-    session_id = "slack:C_TEST_CHANNEL:1700000000.000050"
+    # Current Hermes gateway versions may expose an opaque session identifier;
+    # the exact handoff tag should still correlate the pending Slack event.
+    session_id = "opaque-agent-session-1"
     registered["pre_api_request"](
         task_id="task-1",
         turn_id=turn_id,
@@ -72,8 +80,24 @@ def main() -> int:
         api_request_id="api-failed-1",
         api_call_count=2,
         request={"body": {"messages": [{"role": "user", "content": "simulated retry"}]}},
-        user_message=event.text,
+        # Simulate a full assembled prompt whose generic example appears
+        # before the actual Slack event's handoff tag.
+        user_message=(
+            "System example: [handoff:...]\n"
+            "Earlier thread: [handoff:research-product-comparison-a7k3m2]\n"
+            + event.text
+        ),
     )
+    state = mod._TURNS.get("turn:turn-smoke-1")
+    if state is None or state.handoff_id != "research-smoke":
+        print(f"Hermes trace chose the wrong handoff ID: {getattr(state, 'handoff_id', None)!r}")
+        return 1
+    if state.root_span.attributes.get("slack.thread_ts") != "1700000000.000050":
+        print(
+            "Hermes trace used the message timestamp instead of the Slack thread root: "
+            f"{state.root_span.attributes.get('slack.thread_ts')!r}"
+        )
+        return 1
     registered["api_request_error"](
         task_id="task-1",
         turn_id=turn_id,

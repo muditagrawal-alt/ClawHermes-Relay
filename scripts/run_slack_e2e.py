@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import sys
@@ -16,7 +17,17 @@ from dotenv import load_dotenv
 
 
 _HANDOFF_RE = re.compile(r"\[handoff:([A-Za-z0-9_.:-]+)\]")
+_UNIQUE_RESEARCH_HANDOFF_RE = re.compile(r"^research-[a-z0-9-]+-[a-z0-9]{6}$")
 _URL_RE = re.compile(r"https?://|<https?://")
+_PROVIDER_FAILURE_RE = re.compile(
+    r"(?i)(?:\bapi error\b|\bprovider error\b|\berror:|\bapi rate limit reached\b|"
+    r"\bprovider is rate-limiting\b|\bprovider is rate limiting\b|\brate-limiting requests\b|"
+    r"\ball (?:models|providers) (?:are )?(?:rate-limited|unavailable)\b|"
+    r"\bno available providers\b|\bservice_unavailable\b|\b429 too many requests\b|"
+    r"\b503 service unavailable\b|\bprovider overloaded\b|\bbilling (?:problem|error)\b|"
+    r"\bavailable credits\b|\bin-flight budget\b|\bmodel provider failed after retries\b|"
+    r"\bprovider failed after retries\b)"
+)
 
 
 @dataclass(frozen=True)
@@ -179,12 +190,117 @@ def wait_for_trace_evidence(path: Path, offset: int, timeout: float = 30.0) -> s
     raise TimeoutError(f"Phoenix relay did not log required spans: {', '.join(missing)}")
 
 
+def wait_for_phoenix_handoff(
+    client: httpx.Client,
+    *,
+    project: str,
+    phoenix_port: str,
+    handoff_id: str,
+    thread_ts: str,
+    timeout: float = 30.0,
+) -> list[dict[str, Any]]:
+    """Require the full OpenClaw ↔ Hermes trace chain for this Slack handoff."""
+    query = """
+    query($filter: String!, $limit: Int!) {
+      projects(first: 20) {
+        edges {
+          node {
+            name
+            spans(first: $limit, filterCondition: $filter, sort: {col: startTime, dir: desc}) {
+              edges {
+                node {
+                  name
+                  spanKind
+                  statusCode
+                  attributes
+                  trace { traceId }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    """
+    filter_condition = f'handoff.id == "{handoff_id}"'
+    deadline = time.monotonic() + timeout
+    required_names = {"handoff.send", "handoff.receive", "handoff.reply", "openclaw.run"}
+    last_spans: list[dict[str, Any]] = []
+    while time.monotonic() < deadline:
+        response = client.post(
+            f"http://127.0.0.1:{phoenix_port}/graphql",
+            json={"query": query, "variables": {"filter": filter_condition, "limit": 100}},
+        )
+        response.raise_for_status()
+        payload = response.json()
+        if payload.get("errors"):
+            raise RuntimeError(f"Phoenix GraphQL query failed: {payload['errors']}")
+        projects = (payload.get("data") or {}).get("projects", {}).get("edges", [])
+        project_node = next(
+            (edge["node"] for edge in projects if edge.get("node", {}).get("name") == project),
+            None,
+        )
+        if project_node is None:
+            raise RuntimeError(f"Phoenix project {project!r} was not found")
+        last_spans = [edge["node"] for edge in project_node.get("spans", {}).get("edges", [])]
+        def span_attributes(span: dict[str, Any]) -> dict[str, Any]:
+            attributes = span.get("attributes") or {}
+            if isinstance(attributes, str):
+                try:
+                    decoded = json.loads(attributes)
+                    return decoded if isinstance(decoded, dict) else {}
+                except (TypeError, ValueError):
+                    return {}
+            return attributes if isinstance(attributes, dict) else {}
+
+        names = {span.get("name", "") for span in last_spans}
+        hermes_roots = [
+            span for span in last_spans
+            if span.get("name") == f"hermes.handoff:{handoff_id}"
+            and str(span_attributes(span).get("slack", {}).get("thread_ts") or "") == thread_ts
+        ]
+        hermes_trace_ids = {
+            (span.get("trace") or {}).get("traceId") for span in hermes_roots
+        }
+        hermes_trace_spans = [
+            span for span in last_spans
+            if (span.get("trace") or {}).get("traceId") in hermes_trace_ids
+        ]
+        hermes_names = {span.get("name", "") for span in hermes_trace_spans}
+        openclaw_names = {
+            span.get("name", "") for span in last_spans
+            if span.get("name") in {"handoff.send", "openclaw.run"}
+        }
+        hermes_required = {"handoff.receive", "handoff.reply"}
+        missing = sorted(required_names - names)
+        missing_hermes = sorted(hermes_required - hermes_names)
+        has_tool = any(name.startswith("tool.") for name in hermes_names)
+        if not missing and not missing_hermes and has_tool and hermes_roots and openclaw_names:
+            openclaw_traces = {
+                (span.get("trace") or {}).get("traceId")
+                for span in last_spans
+                if span.get("name") in {"handoff.send", "openclaw.run"}
+            }
+            if not openclaw_traces or not hermes_trace_ids or openclaw_traces == hermes_trace_ids:
+                raise RuntimeError(
+                    "Phoenix handoff spans are missing distinct OpenClaw and Hermes trace IDs"
+                )
+            return last_spans
+        time.sleep(1)
+    names = sorted({span.get("name", "") for span in last_spans})
+    raise TimeoutError(
+        f"Phoenix did not record the complete handoff {handoff_id!r}; "
+        f"found spans: {', '.join(names) or 'none'}"
+    )
+
+
 def run_case(
     case: E2ECase,
     *,
     client: httpx.Client,
     hermes_token: str,
     openclaw_token: str,
+    requester_token: str,
     channel: str,
     openclaw_uid: str,
     hermes_uid: str,
@@ -198,7 +314,7 @@ def run_case(
     )
     posted = slack_call(
         client,
-        hermes_token,
+        requester_token,
         "chat.postMessage",
         data={"channel": channel, "text": seed, "mrkdwn": "true"},
     )
@@ -210,15 +326,59 @@ def run_case(
     stages: tuple[str, dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None]
     while time.monotonic() < deadline:
         messages = thread_messages(client, openclaw_token, channel, thread_ts)
+        openclaw_delegation = next(
+            (
+                m for m in messages
+                if m.get("user") == openclaw_uid
+                and float(m.get("ts", "0") or 0) > float(thread_ts)
+                and f"<@{hermes_uid}>" in (m.get("text") or "")
+                and _HANDOFF_RE.search(m.get("text") or "")
+            ),
+            None,
+        )
+        if openclaw_delegation:
+            expected_match = _HANDOFF_RE.search(openclaw_delegation.get("text") or "")
+            expected_id = expected_match.group(1) if expected_match else ""
+            hermes_completion = next(
+                (
+                    m for m in messages
+                    if m.get("user") == hermes_uid
+                    and float(m.get("ts", "0") or 0) > float(openclaw_delegation.get("ts", "0") or 0)
+                    and "research complete" in (m.get("text") or "").lower()
+                ),
+                None,
+            )
+            if hermes_completion:
+                actual_match = _HANDOFF_RE.search(hermes_completion.get("text") or "")
+                actual_id = actual_match.group(1) if actual_match else "<missing>"
+                if actual_id != expected_id:
+                    raise RuntimeError(
+                        f"{case.key} Hermes changed the handoff ID: "
+                        f"OpenClaw sent {expected_id!r}, Hermes replied with {actual_id!r}"
+                    )
+        wrong_target_handoff = next(
+            (
+                (m.get("text") or "").strip()
+                for m in messages
+                if m.get("user") == openclaw_uid
+                and float(m.get("ts", "0") or 0) > float(thread_ts)
+                and _HANDOFF_RE.search(m.get("text") or "")
+                and f"<@{hermes_uid}>" not in (m.get("text") or "")
+            ),
+            None,
+        )
+        if wrong_target_handoff:
+            raise RuntimeError(
+                f"{case.key} OpenClaw created a handoff without mentioning Hermes "
+                f"(<@{hermes_uid}>): {wrong_target_handoff[:200]}"
+            )
         provider_error = next(
             (
                 (m.get("text") or "").strip()
                 for m in messages
-                if m.get("user") == hermes_uid
-                and any(
-                    marker in (m.get("text") or "").lower()
-                    for marker in ("provider is rate-limiting", "rate-limiting requests", "provider error")
-                )
+                if m.get("user") in {openclaw_uid, hermes_uid}
+                and float(m.get("ts", "0") or 0) > float(thread_ts)
+                and _PROVIDER_FAILURE_RE.search(m.get("text") or "")
             ),
             None,
         )
@@ -230,6 +390,11 @@ def run_case(
             hermes_uid=hermes_uid,
         )
         handoff_id, delegation, hermes_reply, summary = stages
+        if delegation and handoff_id and not _UNIQUE_RESEARCH_HANDOFF_RE.fullmatch(handoff_id):
+            raise RuntimeError(
+                f"{case.key} OpenClaw handoff ID must use a fresh six-character suffix; "
+                f"got {handoff_id!r}"
+            )
         if delegation and hermes_reply and summary:
             break
         time.sleep(5)
@@ -245,6 +410,52 @@ def run_case(
         ]
         raise TimeoutError(f"{case.key} timed out waiting for: {', '.join(missing)}")
 
+    # A short quiet window catches a second delivery from the same run instead
+    # of letting the first matching summary make a duplicate look successful.
+    for _ in range(3):
+        time.sleep(1)
+        messages = thread_messages(client, openclaw_token, channel, thread_ts)
+    handoff_id, delegation, hermes_reply, summary = find_handoff_stages(
+        messages,
+        openclaw_uid=openclaw_uid,
+        hermes_uid=hermes_uid,
+    )
+    hermes_reply_ts = float(hermes_reply.get("ts", "0") or 0) if hermes_reply else 0.0
+    final_summaries = [
+        m for m in messages
+        if m.get("user") == openclaw_uid
+        and float(m.get("ts", "0") or 0) > hermes_reply_ts
+        and handoff_id in (m.get("text") or "")
+        and f"<@{hermes_uid}>" not in (m.get("text") or "")
+    ]
+    if len(final_summaries) != 1:
+        raise RuntimeError(
+            f"{case.key} expected exactly one OpenClaw summary after Hermes, "
+            f"found {len(final_summaries)}"
+        )
+    delegation_ts = float(delegation.get("ts", "0") or 0)
+    hermes_reply_ts = float(hermes_reply.get("ts", "0") or 0)
+    premature_openclaw_messages = [
+        m for m in messages
+        if m.get("user") == openclaw_uid
+        and delegation_ts < float(m.get("ts", "0") or 0) < hermes_reply_ts
+    ]
+    if premature_openclaw_messages:
+        preview = (premature_openclaw_messages[0].get("text") or "").replace("\n", " ")[:180]
+        raise RuntimeError(
+            f"{case.key} OpenClaw posted during Hermes research instead of waiting: {preview!r}"
+        )
+    hermes_turn_messages = [
+        m for m in messages
+        if m.get("user") == hermes_uid
+        and delegation_ts < float(m.get("ts", "0") or 0) < float(summary.get("ts", "0") or 0)
+    ]
+    if len(hermes_turn_messages) != 1:
+        raise RuntimeError(
+            f"{case.key} expected one complete Hermes Slack message, "
+            f"found {len(hermes_turn_messages)} (possible split or duplicate reply)"
+        )
+
     delegation_text = delegation.get("text") or ""
     hermes_text = hermes_reply.get("text") or ""
     summary_text = summary.get("text") or ""
@@ -259,15 +470,20 @@ def run_case(
         raise RuntimeError(f"{case.key} final summary tagged Hermes and could cause a reply loop")
     seo_limitations = hermes_text.lower()
     if case.key == "seo-aeo" and not (
-        "answer-engine" in seo_limitations
+        any(phrase in seo_limitations for phrase in ("answer-engine", "answer engine", "ai answer citation"))
         and any(
             phrase in seo_limitations
             for phrase in (
                 "not checked",
                 "not systematically checked",
                 "not inspected",
+                "not directly inspected",
+                "not directly checked",
                 "not tested",
                 "not evaluated",
+                "not queried",
+                "not verified",
+                "not programmatically verified",
             )
         )
     ):
@@ -276,9 +492,17 @@ def run_case(
     relay_tail = wait_for_trace_evidence(relay_log, offset)
     if "spans=" not in relay_tail or "phoenix=200" not in relay_tail:
         raise RuntimeError(f"{case.key} spans were not accepted by Phoenix")
+    phoenix_spans = wait_for_phoenix_handoff(
+        client,
+        project=os.getenv("PHOENIX_PROJECT_NAME", "claw-hermes-relay"),
+        phoenix_port=os.getenv("PHOENIX_PORT", "6006"),
+        handoff_id=handoff_id,
+        thread_ts=thread_ts,
+    )
     print(
         f"[{case.key}] PASS handoff={handoff_id} "
-        f"messages={len(messages)} OpenClaw→Hermes→OpenClaw Phoenix spans=accepted"
+        f"messages={len(messages)} Phoenix correlated_spans={len(phoenix_spans)} "
+        "OpenClaw→Hermes→OpenClaw"
     )
 
 
@@ -305,8 +529,13 @@ def main() -> int:
     channel = os.getenv("SLACK_COLLAB_CHANNEL_ID", "").strip()
     openclaw_token = os.getenv("OPENCLAW_SLACK_BOT_TOKEN", "").strip()
     hermes_token = os.getenv("HERMES_SLACK_BOT_TOKEN", "").strip()
-    if not all((channel, openclaw_token, hermes_token)):
-        print("Missing Slack tokens or SLACK_COLLAB_CHANNEL_ID in .env", file=sys.stderr)
+    requester_token = os.getenv("SLACK_HUMAN_USER_TOKEN", "").strip()
+    if not all((channel, openclaw_token, hermes_token, requester_token)):
+        print(
+            "Missing Slack tokens, SLACK_COLLAB_CHANNEL_ID, or SLACK_HUMAN_USER_TOKEN in .env. "
+            "The E2E request must be posted as a human, not as either agent bot.",
+            file=sys.stderr,
+        )
         return 2
 
     selected = [case for case in CASES if not args.case or case.key == args.case]
@@ -314,12 +543,26 @@ def main() -> int:
     with httpx.Client(timeout=20.0) as client:
         openclaw_auth = slack_call(client, openclaw_token, "auth.test")
         hermes_auth = slack_call(client, hermes_token, "auth.test")
+        requester_auth = slack_call(client, requester_token, "auth.test")
         openclaw_uid = openclaw_auth["user_id"]
         hermes_uid = hermes_auth["user_id"]
+        requester_uid = requester_auth["user_id"]
         if openclaw_uid == hermes_uid:
             print("OpenClaw and Hermes resolved to the same Slack user ID", file=sys.stderr)
             return 2
-        print(f"Testing in Slack channel {channel}: OpenClaw and Hermes are distinct bot users.")
+        if requester_uid in {openclaw_uid, hermes_uid}:
+            print("SLACK_HUMAN_USER_TOKEN resolved to an agent bot; use a human xoxp token.", file=sys.stderr)
+            return 2
+        allowlist = {uid.strip() for uid in os.getenv("SLACK_HUMAN_USER_IDS", "").split(",") if uid.strip()}
+        if allowlist and requester_uid not in allowlist:
+            print(
+                "SLACK_HUMAN_USER_TOKEN's user ID is not included in SLACK_HUMAN_USER_IDS.",
+                file=sys.stderr,
+            )
+            return 2
+        print(
+            f"Testing in Slack channel {channel}: requester, OpenClaw, and Hermes are distinct users."
+        )
         try:
             for index, case in enumerate(selected):
                 run_case(
@@ -327,6 +570,7 @@ def main() -> int:
                     client=client,
                     hermes_token=hermes_token,
                     openclaw_token=openclaw_token,
+                    requester_token=requester_token,
                     channel=channel,
                     openclaw_uid=openclaw_uid,
                     hermes_uid=hermes_uid,
