@@ -28,6 +28,10 @@ _PROVIDER_FAILURE_RE = re.compile(
     r"\bavailable credits\b|\bin-flight budget\b|\bmodel provider failed after retries\b|"
     r"\bprovider failed after retries\b)"
 )
+_PROGRESS_MESSAGE_RE = re.compile(
+    r"(?is)^\s*(?:working|processing|thinking|searching|researching|"
+    r"one moment|please wait|checking sources|gathering information)[.!…\s]*$"
+)
 
 
 @dataclass(frozen=True)
@@ -162,10 +166,15 @@ def find_handoff_stages(
         if handoff_id in (m.get("text") or "")
         and f"<@{hermes_uid}>" not in (m.get("text") or "")
     ]
-    # Detect a summary contract violation immediately instead of waiting for the
-    # per-case timeout when the model forgot the ID or re-tagged Hermes.
+    # Ignore short progress/status messages and wait for a real synthesis. A
+    # substantive message without the handoff ID is still returned so the
+    # caller can fail quickly on a summary contract violation.
+    substantive_messages = [
+        message for message in post_research_messages
+        if not _PROGRESS_MESSAGE_RE.fullmatch(message.get("text") or "")
+    ]
     summary = well_formed_summaries[-1] if well_formed_summaries else (
-        post_research_messages[-1] if post_research_messages else None
+        substantive_messages[-1] if substantive_messages else None
     )
     return handoff_id, delegation, hermes_reply, summary
 
@@ -306,10 +315,13 @@ def run_case(
     hermes_uid: str,
     relay_log: Path,
     timeout_seconds: int,
-) -> None:
+    retry_counts: list[int] | None = None,
+) -> list[dict[str, Any]]:
     offset = relay_log.stat().st_size if relay_log.exists() else 0
+    # Keep harness identifiers out of the model-visible Slack text. OpenClaw
+    # may otherwise mistake a batch label for the handoff ID it must create.
     seed = (
-        f"[OpenClaw × Hermes E2E: {case.key}] <@{openclaw_uid}> "
+        f"[OpenClaw × Hermes E2E] <@{openclaw_uid}> "
         f"{case.request} Return findings in this thread with cited URLs."
     )
     posted = slack_call(
@@ -341,6 +353,9 @@ def run_case(
 
     deadline = time.monotonic() + timeout_seconds
     messages: list[dict[str, Any]] = []
+    delegation_first_seen_at: float | None = None
+    delegation_retry_sent = False
+    delegation_retries = 0
     stages: tuple[str, dict[str, Any] | None, dict[str, Any] | None, dict[str, Any] | None]
     while time.monotonic() < deadline:
         messages = thread_messages(client, openclaw_token, channel, thread_ts)
@@ -355,6 +370,8 @@ def run_case(
             None,
         )
         if openclaw_delegation:
+            if delegation_first_seen_at is None:
+                delegation_first_seen_at = time.monotonic()
             expected_match = _HANDOFF_RE.search(openclaw_delegation.get("text") or "")
             expected_id = expected_match.group(1) if expected_match else ""
             hermes_completion = next(
@@ -423,6 +440,38 @@ def run_case(
                 f"{case.key} OpenClaw handoff ID must use a fresh six-character suffix; "
                 f"got {handoff_id!r}"
             )
+        hermes_has_replied = any(
+            m.get("user") == hermes_uid
+            and float(m.get("ts", "0") or 0) > float(delegation.get("ts", "0") or 0)
+            for m in messages
+        ) if delegation else False
+        if (
+            delegation
+            and handoff_id
+            and not hermes_has_replied
+            and not delegation_retry_sent
+            and delegation_first_seen_at is not None
+            and time.monotonic() - delegation_first_seen_at >= 60
+        ):
+            original_delegation = (delegation.get("text") or "").strip()
+            retry_text = (
+                "Retrying the same handoff after no Hermes reply was observed. "
+                f"<@{hermes_uid}> [handoff:{handoff_id}] Please complete this request and reply once "
+                "with the same handoff ID. If you are already processing it, finish that work without "
+                "sending a duplicate report.\n\n"
+                f"{original_delegation}"
+            )
+            slack_call(
+                client,
+                openclaw_token,
+                "chat.postMessage",
+                data={"channel": channel, "thread_ts": thread_ts, "text": retry_text, "mrkdwn": "true"},
+            )
+            delegation_retry_sent = True
+            delegation_retries += 1
+            if retry_counts is not None:
+                retry_counts.append(1)
+            print(f"[{case.key}] retried missing Hermes delivery with handoff={handoff_id}")
         if delegation and hermes_reply and summary:
             break
         time.sleep(5)
@@ -468,10 +517,19 @@ def run_case(
         if m.get("user") == openclaw_uid
         and delegation_ts < float(m.get("ts", "0") or 0) < hermes_reply_ts
     ]
-    if premature_openclaw_messages:
-        preview = (premature_openclaw_messages[0].get("text") or "").replace("\n", " ")[:180]
+    invalid_pre_hermes_messages = [
+        message for message in premature_openclaw_messages
+        if not (
+            "retrying the same handoff after no hermes reply was observed" in (message.get("text") or "").lower()
+            and f"<@{hermes_uid}>" in (message.get("text") or "")
+            and f"[handoff:{handoff_id}]" in (message.get("text") or "")
+        )
+    ]
+    if invalid_pre_hermes_messages or len(premature_openclaw_messages) != delegation_retries:
+        message = (invalid_pre_hermes_messages or premature_openclaw_messages)[0]
+        preview = (message.get("text") or "").replace("\n", " ")[:180]
         raise RuntimeError(
-            f"{case.key} OpenClaw posted during Hermes research instead of waiting: {preview!r}"
+            f"{case.key} OpenClaw posted an unexpected message before Hermes replied: {preview!r}"
         )
     hermes_turn_messages = [
         m for m in messages
@@ -530,8 +588,9 @@ def run_case(
     print(
         f"[{case.key}] PASS handoff={handoff_id} "
         f"messages={len(messages)} Phoenix correlated_spans={len(phoenix_spans)} "
-        "OpenClaw→Hermes→OpenClaw"
+        f"OpenClaw→Hermes→OpenClaw retries={delegation_retries}"
     )
+    return phoenix_spans
 
 
 def main() -> int:

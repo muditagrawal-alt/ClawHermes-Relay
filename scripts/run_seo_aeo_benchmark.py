@@ -156,6 +156,7 @@ def main() -> int:
                 raise RuntimeError("Human requester is not included in SLACK_HUMAN_USER_IDS")
 
             validation_error = None
+            retry_counts: list[int] = []
             try:
                 run_case(
                     case,
@@ -168,6 +169,7 @@ def main() -> int:
                     hermes_uid=hermes_uid,
                     relay_log=ROOT / "logs" / "otel-relay.log",
                     timeout_seconds=args.timeout,
+                    retry_counts=retry_counts,
                 )
             except (RuntimeError, TimeoutError) as exc:
                 validation_error = str(exc)
@@ -196,6 +198,7 @@ def main() -> int:
                 "channel_id": channel,
                 "thread_ts": thread_ts,
                 "handoff_id": handoff,
+                "handoff_retry_count": sum(retry_counts),
                 "validation_error": validation_error,
                 "queries": snapshots,
                 "messages": [

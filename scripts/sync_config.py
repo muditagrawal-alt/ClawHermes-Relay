@@ -110,6 +110,8 @@ def main() -> int:
             raise RuntimeError("LLM_PROVIDER=openrouter requires a non-placeholder OPENROUTER_API_KEY")
         or_model = env.get("OPENROUTER_MODEL", "anthropic/claude-haiku-5.5") or "anthropic/claude-haiku-5.5"
         oc_primary_model = f"openrouter/{or_model}"
+        if not fallback_model and or_model == "google/gemini-3.8-flash":
+            fallback_model = "openrouter/anthropic/claude-haiku-5.5"
         hermes_provider = "openrouter"
         hermes_base_url = "https://openrouter.ai/api/v1"
         hermes_model = or_model
@@ -121,10 +123,14 @@ def main() -> int:
             raise RuntimeError("GEMINI_CONTEXT_LENGTH must be at least 65536 for Hermes Agent")
         gemini_model = env.get("GEMINI_MODEL", "gemini-3.5-flash-lite") or "gemini-3.5-flash-lite"
         oc_primary_model = f"google/{gemini_model}"
-        # Retry OpenClaw's team-facing synthesis on a second Flash model when
-        # the low-latency primary is temporarily unavailable.
+        # Keep a Flash fallback for OpenClaw's short synthesis when the primary
+        # model is temporarily unavailable.
         if not fallback_model and gemini_model == "gemini-3.5-flash-lite":
-            fallback_model = "google/gemini-3.8-flash"
+            fallback_model = "google/gemini-3.5-flash"
+        elif not fallback_model and gemini_model == "gemini-3.8-flash":
+            fallback_model = "google/gemini-3.5-flash-lite"
+        elif not fallback_model and gemini_model == "gemini-3.5-flash":
+            fallback_model = "google/gemini-3.5-flash-lite"
         hermes_provider = "gemini"
         hermes_base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
         hermes_model = gemini_model
@@ -375,9 +381,15 @@ def main() -> int:
                 "Handle the specific research objective in the delegated [handoff:...] request. Copy its entire handoff ID exactly, "
                 "character for character, including any prefix; never shorten or replace it with the task name. "
                 "For example, [handoff:research-product-comparison-a7k3m2] must remain [handoff:research-product-comparison-a7k3m2]. "
-                "Use appropriate public "
-                "sources and web_search/web_extract where relevant, cite evidence, and state limitations. "
-                "Avoid terminal or approval-gated code execution for routine web research. "
+                "For each claim, search for evidence with web_search, then open every cited page with web_extract and confirm that it directly supports that claim. "
+                "Prefer official records, first-party documents, scholarly sources, and established reporting. Never cite Wikipedia, generic Q&A sites such as Answers.com, "
+                "forums, user-generated video, affiliate pages, AI-generated answer wrappers, or generic SEO blogs when credible evidence is available. "
+                "Search a second wording for hard questions; verify every relationship in a multi-hop answer; correct false premises; and check names, numbers, and dates. "
+                "Use High confidence only for directly supporting primary evidence plus corroboration, or two independent credible sources. A URL or snippet alone is not evidence. "
+                "If you cannot find credible direct support after targeted searches, return UNVERIFIED with Low confidence; never fill gaps with a weak source. "
+                "State briefly what each source establishes, attach its URL beside the claim, and separate facts, inference, and recommendations. "
+                "For profit requests, never invent ROI or uplift; ask for actual economics or propose a measurable low-cost test. "
+                "Avoid terminal or approval-gated code execution for routine research. "
                 f"Reply once in the same thread in a single message under 3000 characters, starting with "
                 f"<@{oc_uid}> [handoff:<id>] Research complete. Do not send follow-up messages."
             )

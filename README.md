@@ -170,7 +170,7 @@ In a second terminal, check service connectivity and run all three Slack scenari
 .venv/bin/python scripts/run_slack_e2e.py --all
 ```
 
-The runner posts three labeled requests as the configured human user in separate Slack threads and waits for both agents. It checks the delegation target, Hermes's research reply, exactly one OpenClaw synthesis, matching handoff IDs, and the correlated Phoenix handoff, agent, and tool spans. Test messages remain visible in the configured Slack channel.
+The runner posts three labeled requests as the configured human user in separate Slack threads and waits for both agents. It checks the delegation target, Hermes's research reply, exactly one OpenClaw synthesis, matching handoff IDs, and the correlated Phoenix handoff, agent, and tool spans. If Hermes has not replied after 60 seconds, it retries the same tagged handoff once and records the retry. Test messages remain visible in the configured Slack channel.
 
 To run one scenario, use `--case seo-aeo`, `--case product-comparison`, or `--case technical-docs`. For a detached stack, use `./scripts/start_stack.sh` and stop it with `./scripts/stop_stack.sh`. Press Ctrl-C to stop all four foreground services. Logs are written under `logs/`.
 
@@ -194,6 +194,24 @@ Run the fixed 10-question sample from the April 21, 2026 [FreshQA release](https
 .venv/bin/python scripts/run_freshqa_benchmark.py --timeout 900
 ```
 
+For the larger, reproducible 50-question evaluation, run one question per Slack request. This reduces prompt size and keeps questions isolated, though a provider can still throttle requests. Add a cooldown appropriate to your provider tier; keep failed runs in the artifacts and rerun them after the quota recovers. The stratified sample retains the original first ten questions for comparison, balances false-premise and ordinary questions, and excludes questions with review dates before the sample date:
+
+```bash
+for offset in $(seq 0 49); do
+  first=$((offset + 1))
+  batch=$(printf 'freshqa50-v5-%03d' "$first")
+  .venv/bin/python scripts/run_freshqa_benchmark.py \
+    --dataset benchmarks/freshqa_sample_50.json \
+    --offset "$offset" --limit 1 --batch-id "$batch" --timeout 180 || true
+  sleep 60
+done
+.venv/bin/python scripts/score_freshqa_benchmark.py \
+  --run-prefix freshqa50-v5 \
+  --output logs/benchmarks/freshqa50-v5-scorecard.csv
+```
+
+The scorecard keeps provider/workflow failures and deliberate abstentions separate from answered questions. It flags weak-looking or single-source citations and high confidence without authoritative or corroborating support. These domain checks are triage signals, not proof that a source is reliable. Exact accepted-answer phrase matching is a conservative automated lower bound; manually inspect paraphrases, contradictions, and whether each linked page supports its claim. Use `--run-prefix` to keep reruns and prompt/model comparisons separate.
+
 Run the deterministic 10-question [BrowseComp](https://openai.com/index/browsecomp/) pilot in two Slack requests:
 
 ```bash
@@ -209,9 +227,9 @@ for batch in 1 2 3 4; do
 done
 ```
 
-FreshQA and BrowseComp transcripts contain gold answers for manual review; SEO/AEO artifacts contain result snapshots. These are small focused pilots, not leaderboard scores. The current run's workflow checks, answer review, and limitations are documented in the [benchmark report](docs/benchmark-results.md).
+FreshQA and BrowseComp transcripts contain gold answers for manual review; SEO/AEO artifacts contain result snapshots. These focused samples are not leaderboard scores. The current run's workflow checks, answer review, and limitations are documented in the [benchmark report](docs/benchmark-results.md).
 
-**Latest pilot (2026-12-04):** all three project E2E scenarios and the FreshQA workflow passed Slack/Phoenix checks; FreshQA received 8 clear matches and 2 partial answers in manual review. BrowseComp scored 0/10 exact answers, and the SEO/AEO sample surfaced a mismatch between the recorded search snapshots and agent findings. These results show that tracing and handoffs work, while research accuracy needs improvement.
+**Latest evaluation (2026-12-04):** the pre-sync 50-question baseline completed 25/25 Slack handoffs and recorded 510 Phoenix spans (46 correct, 2 partial, 1 incorrect, 1 abstention). The final-prompt rerun attempted 46/50 questions: 39 complete workflows, 7 attempted failures, and 4 not run. Manual review found 37 correct answers and 3 wrong among 40 answers returned; 31/40 triggered source-review flags, and 39/40 were labeled High confidence. These source flags are triage heuristics, not proof of support. BrowseComp scored 0/10 exact answers, and the SEO/AEO sample showed a mismatch with search snapshots. The workflow is traceable, but the agents are not reliable enough for unattended business decisions. FreshQA does not measure profit; use a business-specific query set and controlled traffic/conversion/margin experiment to test commercial value. See the [full benchmark report](docs/benchmark-results.md), [baseline manual audit](benchmarks/freshqa50_manual_audit.csv), and [final-prompt audit](benchmarks/freshqa50_v5_manual_audit.csv).
 
 ## Troubleshooting
 

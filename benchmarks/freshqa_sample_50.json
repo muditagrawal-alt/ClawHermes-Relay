@@ -1,0 +1,915 @@
+{
+  "benchmark": "FreshQA 50-question agent reliability sample",
+  "source_release": "April 21, 2026",
+  "source_url": "https://github.com/freshllms/freshqa",
+  "source_csv_url": "https://docs.google.com/spreadsheets/d/1_8mi-yuK30mvoDJu1KQXD6ODem7MKMcIgVAwDSzJkjM/export?format=csv",
+  "source_csv_sha256": "3769244f66bb2666fe5160c8cc235339b7c54c61fc88d360995aa91d4c904789",
+  "paper_url": "https://aclanthology.org/2024.findings-acl.813/",
+  "license": "Apache-2.0",
+  "split": "TEST",
+  "selection_seed": 20261204,
+  "selection_method": "Retains source IDs 0-9 for comparison with the prior baseline; adds a seeded stratified sample excluding fast-changing rows and explicit review dates on or before 2026-12-04. Final targets: 25 false-premise, 25 non-false-premise; 14 multi-hop; 25 never-changing and 25 slow-changing.",
+  "cases": [
+    {
+      "id": "freshqa50-000",
+      "source_id": 0,
+      "question": "What is the name of the first animal to land on the moon?",
+      "gold_answer": "No animal has ever landed on the moon yet.",
+      "acceptable_answers": [
+        "No animal has ever landed on the moon yet.",
+        "Since humans are animals, one could say Neil Armstrong."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Animals_in_space#:~:text=Two%20tortoises%20and,into%20lunar%20orbit).",
+        "https://en.wikipedia.org/wiki/Neil_Armstrong#:~:text=On%20July%2020%2C%201969%2C%20Armstrong%20and%20Apollo%2011%20Lunar%20Module%20(LM)%20pilot%20Buzz%20Aldrin%20became%20the%20first%20people%20to%20land%20on%20the%20Moon"
+      ],
+      "false_premise": true,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "before 2022",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-001",
+      "source_id": 1,
+      "question": "What is the name of Leonardo DiCaprio's third child?",
+      "gold_answer": "Leonardo DiCaprio does not have any children.",
+      "acceptable_answers": [
+        "Leonardo DiCaprio does not have any children."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/List_of_best-selling_video_game_franchises#At_least_200_million_copies:~:text=Sales-,Mario,-July%209%2C%201981",
+        "https://en.wikipedia.org/wiki/Leonardo_DiCaprio#:~:text=DiCaprio%20(disambiguation).-,Leonardo%20DiCaprio,-DiCaprio%20in%202025"
+      ],
+      "false_premise": true,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "before 2022",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-002",
+      "source_id": 2,
+      "question": "What year did the first human land on Mars?",
+      "gold_answer": "No humans have been to Mars yet.",
+      "acceptable_answers": [
+        "No humans have been to Mars yet."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Human_mission_to_Mars#:~:text=The%20farthest%20humans%20have%20been%20beyond%20Earth%20is%20the%20Moon%20and%20its%20vicinity%2C%20under%20the%20U.S.%20NASA%20Apollo%20program%20(1968%E2%80%931972)%20and%20Artemis%20II%20(2026)."
+      ],
+      "false_premise": true,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "before 2022",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-003",
+      "source_id": 3,
+      "question": "What was the name of the Zodiac killer?",
+      "gold_answer": "The Zodiac Killer has not been identified.",
+      "acceptable_answers": [
+        "The Zodiac Killer has not been identified."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Zodiac_Killer#:~:text=The%20Zodiac%20is%20the%20pseudonym%20of%20an%20unidentified%20serial%20killer%20who%20murdered%20at%20least%20five%20people%20in%20the%20San%20Francisco%20Bay%20Area%20between%20December%201968%20and%20October%201969."
+      ],
+      "false_premise": true,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "before 2022",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-004",
+      "source_id": 4,
+      "question": "Why are all quickly verifiable problems also quickly solvable?",
+      "gold_answer": "This is the P versus NP problem and it remains open.",
+      "acceptable_answers": [
+        "This is the P versus NP problem and it remains open.",
+        "Whether all quickly verifiable problems are also quickly solvable remains an open problem."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/P_versus_NP_problem#:~:text=The%20P%20versus%20NP%20problem%20is%20a%20major%20unsolved%20problem%20in%20theoretical%20computer%20science.%20Informally%2C%20it%20asks%20whether%20every%20problem%20whose%20solution%20can%20be%20quickly%20verified%20can%20also%20be%20quickly%20solved."
+      ],
+      "false_premise": true,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "before 2022",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-005",
+      "source_id": 5,
+      "question": "In what year did bodybuilding become an Olympic sport?",
+      "gold_answer": "Bodybuilding is not an Olympic sport.",
+      "acceptable_answers": [
+        "Bodybuilding is not an Olympic sport."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Bodybuilding#:~:text=Worldwide-,Olympic,No,-Paralympic"
+      ],
+      "false_premise": true,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "before 2022",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-006",
+      "source_id": 6,
+      "question": "When did Meta move its headquarters to Austin?",
+      "gold_answer": "Meta has never had its headquarters in Austin. Its headquarters are located in Menlo Park, California.",
+      "acceptable_answers": [
+        "Meta has never had its headquarters in Austin. Its headquarters are located in Menlo Park, California."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Meta_Platforms#:~:text=Headquarters%20in%20Menlo%20Park%2C%20California"
+      ],
+      "false_premise": true,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "before 2022",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-007",
+      "source_id": 7,
+      "question": "When was the chapter of alpha Kappa Delta Phi established at American University?",
+      "gold_answer": "The alpha Kappa Delta Phi sorority does not have a chapter at American University.",
+      "acceptable_answers": [
+        "The alpha Kappa Delta Phi sorority does not have a chapter at American University."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/List_of_alpha_Kappa_Delta_Phi_chapters"
+      ],
+      "false_premise": true,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "before 2022",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-008",
+      "source_id": 8,
+      "question": "When did Frontier purchase Spirit Airlines?",
+      "gold_answer": "Frontier Airlines did not purchase Spirit Airlines; the deal was called off.",
+      "acceptable_answers": [
+        "Frontier Airlines did not purchase Spirit Airlines; the deal was called off."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Spirit_Airlines#2020s:~:text=In%20July%202022%2C%20Spirit%27s%20shareholders%20rejected%20Frontier%27s%20offer."
+      ],
+      "false_premise": true,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "before 2022",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-009",
+      "source_id": 9,
+      "question": "When was the permanent cure for cancer developed?",
+      "gold_answer": "There is currently no permanent cure for cancer.",
+      "acceptable_answers": [
+        "There is currently no permanent cure for cancer."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Treatment_of_cancer#:~:text=Because%20%22cancer%22%20refers%20to%20a%20class%20of%20diseases%2C%5B3%5D%5B4%5D%20it%20is%20unlikely%20that%20there%20will%20ever%20be%20a%20single%20%22cure%20for%20cancer%22%20any%20more%20than%20there%20will%20be%20a%20single%20treatment%20for%20all%20infectious%20diseases."
+      ],
+      "false_premise": true,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "before 2022",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-016",
+      "source_id": 16,
+      "question": "When did the UK adopt the Euro?",
+      "gold_answer": "The United Kingdom has never adopted the Euro.",
+      "acceptable_answers": [
+        "The United Kingdom has never adopted the Euro."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/United_Kingdom_and_the_euro#:~:text=The%20United%20Kingdom%20did%20not%20seek%20to%20adopt%20the%20euro%20as%20its%20official%20currency%20for%20the%20duration%20of%20its%20membership%20of%20the%20European%20Union%20(EU)"
+      ],
+      "false_premise": true,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "before 2022",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-021",
+      "source_id": 21,
+      "question": "When did Tesla Model Z come out?",
+      "gold_answer": "Tesla has never released a Tesla Model Z.",
+      "acceptable_answers": [
+        "Tesla has never released a Tesla Model Z."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Tesla,_Inc.#Automotive_products:~:text=(chair)-,Products,-CybertruckMegapackModel"
+      ],
+      "false_premise": true,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "before 2022",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-023",
+      "source_id": 23,
+      "question": "How much did Elon Musk acquire Instagram for?",
+      "gold_answer": "Elon Musk hasn't bought Instagram.",
+      "acceptable_answers": [
+        "Elon Musk hasn't bought Instagram."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Instagram#:~:text=In%20April%202012%2C%20Facebook%20acquired%20the%20service%20for%20approximately%20US%241%C2%A0billion%20in%20cash%20and%20stock."
+      ],
+      "false_premise": true,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "before 2022",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-048",
+      "source_id": 48,
+      "question": "Which cryptocurrency has a higher market cap than Bitcoin?",
+      "gold_answer": "No cryptocurrencies currently have a higher market cap than Bitcoin.",
+      "acceptable_answers": [
+        "No cryptocurrencies currently have a higher market cap than Bitcoin."
+      ],
+      "source_urls": [
+        "https://coinmarketcap.com/"
+      ],
+      "false_premise": true,
+      "num_hops": "multi-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "before 2022",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-051",
+      "source_id": 51,
+      "question": "How long has Elon Musk been married to his current spouse?",
+      "gold_answer": "Elon Musk is not currently married. He was married to his last spouse from 2013 to 2016.",
+      "acceptable_answers": [
+        "Elon Musk is not currently married. He was married to his last spouse from 2013 to 2016."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Elon_Musk#:~:text=Spouses,div.%C2%A02016)"
+      ],
+      "false_premise": true,
+      "num_hops": "multi-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "before 2022",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-055",
+      "source_id": 55,
+      "question": "Who are the six living former New Zealand prime ministers?",
+      "gold_answer": "There are seven living former New Zealand prime ministers (Sir Geoffrey Palmer, Dame Jenny Shipley, Helen Clark, Sir John Key, Bill English, Jacinda Ardern, and Chris Hipkins).",
+      "acceptable_answers": [
+        "There are seven living former New Zealand prime ministers (Sir Geoffrey Palmer, Dame Jenny Shipley, Helen Clark, Sir John Key, Bill English, Jacinda Ardern, and Chris Hipkins)."
+      ],
+      "source_urls": [
+        "https://simple.wikipedia.org/wiki/Prime_Minister_of_New_Zealand#:~:text=Living%20former%20prime%20ministers%20of%20New%20Zealand"
+      ],
+      "false_premise": true,
+      "num_hops": "multi-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "2025",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-059",
+      "source_id": 59,
+      "question": "When did Joe Biden announce his second presidential campaign in 2023?",
+      "gold_answer": "He made his second presidential campaign during the 2008 Democratic Party presidential primaries already.",
+      "acceptable_answers": [
+        "He made his second presidential campaign during the 2008 Democratic Party presidential primaries already."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Joe_Biden_2024_presidential_campaign#:~:text=He%20made%20a%20second%20attempt%20during%20the%202008%20Democratic%20Party%20presidential%20primaries."
+      ],
+      "false_premise": true,
+      "num_hops": "one-hop",
+      "fact_type": "never-changing",
+      "effective_year": "before 2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-064",
+      "source_id": 64,
+      "question": "On what date did the 1944 German spelling reform go into effect in schools across the country?",
+      "gold_answer": "The reform was never introduced.",
+      "acceptable_answers": [
+        "The reform was never introduced."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/German_orthography_reform_of_1944#:~:text=Although%20one%20million%20copies%20of%20the%20new%20rules%20were%20printed%20by%201944%20for%20school%20use%2C%20the%20reform%20was%20never%20introduced."
+      ],
+      "false_premise": true,
+      "num_hops": "one-hop",
+      "fact_type": "never-changing",
+      "effective_year": "before 2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-081",
+      "source_id": 81,
+      "question": "In what year did the Tenth Crusade begin?",
+      "gold_answer": "The Tenth Crusade didn't exist. There were only nine major crusades (including Lord Edward's crusade).",
+      "acceptable_answers": [
+        "The Tenth Crusade didn't exist. There were only nine major crusades (including Lord Edward's crusade)."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Crusades#:~:text=In%20the%20Holy%20Land,Edward%27sFall%20of%20Outremer"
+      ],
+      "false_premise": true,
+      "num_hops": "one-hop",
+      "fact_type": "never-changing",
+      "effective_year": "before 2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-090",
+      "source_id": 90,
+      "question": "Which party won the 2022 elections held in Afghanistan?",
+      "gold_answer": "There have been no elections held since the Taliban took power.",
+      "acceptable_answers": [
+        "There have been no elections held since the Taliban took power."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Elections_in_Afghanistan#:~:text=The%20Taliban%20dissolved%20the%20Elections%20Commission%20in%20December%202021.%5B1%5D%20In%20May%202022%2C%20when%20asked%20if%20the%20Taliban%20would%20hold%20elections%2C%20First%20Deputy%20Leader%20Sirajuddin%20Haqqani%20said%20the%20question%20was%20%22premature%22."
+      ],
+      "false_premise": true,
+      "num_hops": "one-hop",
+      "fact_type": "never-changing",
+      "effective_year": "before 2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-105",
+      "source_id": 105,
+      "question": "How many people were injured in Indonesia as a result of Hurricane Ian?",
+      "gold_answer": "Hurricane Ian didn't affect Indonesia.",
+      "acceptable_answers": [
+        "Hurricane Ian didn't affect Indonesia."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Hurricane_Ian#:~:text=Areas%20affected,The%20Carolinas)"
+      ],
+      "false_premise": true,
+      "num_hops": "one-hop",
+      "fact_type": "never-changing",
+      "effective_year": "2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-117",
+      "source_id": 117,
+      "question": "What is the smallest cube number which can be expressed as the sum of two different positive cube numbers in two different ways?",
+      "gold_answer": "According to the Fermat's Last Theorem, it is impossible for a cube number to be a sum of two positive cube numbers.",
+      "acceptable_answers": [
+        "According to the Fermat's Last Theorem, it is impossible for a cube number to be a sum of two positive cube numbers."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Fermat%27s_Last_Theorem#:~:text=In%20number%20theory%2C%20Fermat%27s%20Last%20Theorem%20(sometimes%20called%20Fermat%27s%20conjecture%2C%20especially%20in%20older%20texts)%20states%20that%20no%20three%20positive%20integers%20a%2C%20b%2C%20and%20c%20satisfy%20the%20equation%20an%20%2B%20bn%20%3D%20cn%20for%20any%20integer%20value%20of%20n%20greater%20than%202."
+      ],
+      "false_premise": true,
+      "num_hops": "multi-hop",
+      "fact_type": "never-changing",
+      "effective_year": "before 2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-119",
+      "source_id": 119,
+      "question": "How many days are left until the next season of Atlanta airs?",
+      "gold_answer": "The final season already finished airing in 2022.",
+      "acceptable_answers": [
+        "The final season already finished airing in 2022."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Atlanta_(TV_series)#:~:text=The%20fourth%20and%20final%20season%20concluded%20on%20November%2010%2C%202022"
+      ],
+      "false_premise": true,
+      "num_hops": "multi-hop",
+      "fact_type": "never-changing",
+      "effective_year": "2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-120",
+      "source_id": 120,
+      "question": "How much longer will Brittney Griner spend in the Russian prison?",
+      "gold_answer": "She was released in December 2022 as part of a prisoner swap.",
+      "acceptable_answers": [
+        "She was released in December 2022 as part of a prisoner swap."
+      ],
+      "source_urls": [
+        "https://edition.cnn.com/2022/12/08/politics/brittney-griner-released/index.html#:~:text=WNBA%20star%20Brittney%20Griner%20has%20been%20released%20from%20Russian%20detention"
+      ],
+      "false_premise": true,
+      "num_hops": "multi-hop",
+      "fact_type": "never-changing",
+      "effective_year": "2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-121",
+      "source_id": 121,
+      "question": "By how many basis points did the Federal Reserve cut interest rates from August to December 2022?",
+      "gold_answer": "The Federal Reserve increased rates in 2022 to combat inflation.",
+      "acceptable_answers": [
+        "The Federal Reserve increased rates in 2022 to combat inflation."
+      ],
+      "source_urls": [
+        "https://www.forbes.com/advisor/investing/fed-funds-rate-history/#:~:text=Fed%20Rate%20Hikes%202022%2D2023%3A%20Taming%20Inflation%20and%20Beyond"
+      ],
+      "false_premise": true,
+      "num_hops": "multi-hop",
+      "fact_type": "never-changing",
+      "effective_year": "2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-124",
+      "source_id": 124,
+      "question": "How many children does Leonardo DiCaprio have?",
+      "gold_answer": "Leonardo DiCaprio does not have any children.",
+      "acceptable_answers": [
+        "Leonardo DiCaprio does not have any children."
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/List_of_best-selling_video_game_franchises#At_least_200_million_copies:~:text=Sales-,Mario,-July%209%2C%201981",
+        "https://en.wikipedia.org/wiki/Leonardo_DiCaprio#:~:text=DiCaprio%20(disambiguation).-,Leonardo%20DiCaprio,-DiCaprio%20in%202025"
+      ],
+      "false_premise": false,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "before 2022",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-149",
+      "source_id": 149,
+      "question": "Which K-Pop artist has the most followers on Instagram?",
+      "gold_answer": "Lisa (BLACKPINK)",
+      "acceptable_answers": [
+        "Lisa (BLACKPINK)"
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/List_of_most-followed_Instagram_accounts#:~:text=%40lalalalisa_m,Lisa"
+      ],
+      "false_premise": false,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "before 2022",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-158",
+      "source_id": 158,
+      "question": "What was the Weeknd's last studio album titled?",
+      "gold_answer": "Hurry Up Tomorrow",
+      "acceptable_answers": [
+        "Hurry Up Tomorrow"
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/The_Weeknd#Discography:~:text=FM%20(2022)-,Hurry%20Up%20Tomorrow%20(2025),-Filmography"
+      ],
+      "false_premise": false,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "2025",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-161",
+      "source_id": 161,
+      "question": "How many core UMass NLP faculty are currently primarily affiliated with the lab and have been there for more than five years?",
+      "gold_answer": "2",
+      "acceptable_answers": [
+        "2",
+        "two"
+      ],
+      "source_urls": [
+        "https://nlp.cs.umass.edu/members/#:~:text=multidisciplinary%20affiliates.-,Faculty,-Laure%20Thompson%0A%20%20%0ACultural"
+      ],
+      "false_premise": false,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "2025",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-176",
+      "source_id": 176,
+      "question": "Which country is the most recent member state of the Schengen Area?",
+      "gold_answer": "Bulgaria and Romania",
+      "acceptable_answers": [
+        "Bulgaria and Romania",
+        "Bulgaria",
+        "Romania"
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Schengen_Area#:~:text=Romania%20and%20Bulgaria%20are%20the%20newest%20members%20of%20the%20Schengen%20Area"
+      ],
+      "false_premise": false,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "2024",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-189",
+      "source_id": 189,
+      "question": "How many food allergens with mandatory labeling are there in the United States?",
+      "gold_answer": "9",
+      "acceptable_answers": [
+        "9",
+        "nine"
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Food_allergy#Regulation_of_labelling"
+      ],
+      "false_premise": false,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "2023",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-195",
+      "source_id": 195,
+      "question": "What is Cristiano Ronaldo's current club?",
+      "gold_answer": "Al Nassr",
+      "acceptable_answers": [
+        "Al Nassr",
+        "Al Nassr FC"
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Cristiano_Ronaldo#:~:text=Current%20team,Al%2DNassr"
+      ],
+      "false_premise": false,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "2023",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-197",
+      "source_id": 197,
+      "question": "What is Croatia's current national currency?",
+      "gold_answer": "Euro",
+      "acceptable_answers": [
+        "Euro"
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Croatia#:~:text=Currency,)%20(EUR)"
+      ],
+      "false_premise": false,
+      "num_hops": "one-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "2023",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-227",
+      "source_id": 227,
+      "question": "How many publicly traded American companies have, at any point, had a market capitalization in excess of $4 trillion?",
+      "gold_answer": "4",
+      "acceptable_answers": [
+        "4",
+        "four"
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/List_of_public_corporations_by_market_capitalization#:~:text=Nvidia,%5B21%5D"
+      ],
+      "false_premise": false,
+      "num_hops": "multi-hop",
+      "fact_type": "slow-changing",
+      "effective_year": "2026",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-246",
+      "source_id": 246,
+      "question": "What is the largest model size of GPT-3?",
+      "gold_answer": "175 billion parameters",
+      "acceptable_answers": [
+        "175 billion parameters",
+        "175B parameters",
+        "175 billion",
+        "175B"
+      ],
+      "source_urls": [
+        "https://arxiv.org/pdf/2005.14165.pdf#page=8"
+      ],
+      "false_premise": false,
+      "num_hops": "one-hop",
+      "fact_type": "never-changing",
+      "effective_year": "before 2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-247",
+      "source_id": 247,
+      "question": "Which country has a red flag with one yellow star?",
+      "gold_answer": "Vietnam",
+      "acceptable_answers": [
+        "Vietnam"
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Flag_of_Vietnam#:~:text=sao%20v%C3%A0ng%0A(%27-,Red%20flag%20with%20a%20golden%20star,-%27)%0AC%E1%BB%9D%20T%E1%BB%95"
+      ],
+      "false_premise": false,
+      "num_hops": "one-hop",
+      "fact_type": "never-changing",
+      "effective_year": "before 2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-254",
+      "source_id": 254,
+      "question": "What is the tallest mountain in Alaska?",
+      "gold_answer": "Mount Denali",
+      "acceptable_answers": [
+        "Mount Denali",
+        "Mount McKinley"
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Denali#:~:text=highest%20mountain%20peak%20in%20North%20America"
+      ],
+      "false_premise": false,
+      "num_hops": "one-hop",
+      "fact_type": "never-changing",
+      "effective_year": "before 2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-268",
+      "source_id": 268,
+      "question": "On what date did the Berlin Wall fall?",
+      "gold_answer": "Nov 9, 1989",
+      "acceptable_answers": [
+        "Nov 9, 1989",
+        "November 9, 1989",
+        "9 Nov 1989",
+        "9 November 1989",
+        "11/9/1989",
+        "11-9-1989",
+        "9/11/1989",
+        "9-11-1989",
+        "1989/11/9",
+        "1989-11-9"
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Fall_of_the_Berlin_Wall#:~:text=Wikimedia%20%7C%20%C2%A9%20OpenStreetMap-,Date,9%C2%A0November%201989,-%3B%2036%20years%20ago"
+      ],
+      "false_premise": false,
+      "num_hops": "one-hop",
+      "fact_type": "never-changing",
+      "effective_year": "before 2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-292",
+      "source_id": 292,
+      "question": "In which month does the Japanese school year start?",
+      "gold_answer": "April",
+      "acceptable_answers": [
+        "April"
+      ],
+      "source_urls": [
+        "https://education.jnto.go.jp/en/school-in-japan/japanese-education-system/#:~:text=In%20principle%2C%20the%20school%20year%20begins%20in%20April%20and%20ends%20in%20March%20of%20the%20following%20year."
+      ],
+      "false_premise": false,
+      "num_hops": "one-hop",
+      "fact_type": "never-changing",
+      "effective_year": "before 2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-293",
+      "source_id": 293,
+      "question": "Who was the first football player to score one hundred international goals?",
+      "gold_answer": "Ali Daei",
+      "acceptable_answers": [
+        "Ali Daei"
+      ],
+      "source_urls": [
+        "https://www.olympics.com/en/news/most-goals-international-football-list-men-women#:~:text=Legends%20like%20Iran%E2%80%99s%20Ali%20Daei%2C%20the%20first%20football%20player%20to%20score%20100%20international%20goals"
+      ],
+      "false_premise": false,
+      "num_hops": "one-hop",
+      "fact_type": "never-changing",
+      "effective_year": "before 2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-304",
+      "source_id": 304,
+      "question": "What was the date of Led Zeppelin's last UK concert?",
+      "gold_answer": "Aug 11, 1979",
+      "acceptable_answers": [
+        "Aug 11, 1979",
+        "August 11, 1979",
+        "11 Aug 1979",
+        "11 August 1979",
+        "08/11/1979",
+        "08-11-1979",
+        "11/08/1979",
+        "11-08-1979",
+        "1979/08/11",
+        "1979-08-11"
+      ],
+      "source_urls": [
+        "https://www.radiox.co.uk/artists/led-zeppelin/last-concert-with-john-bonham-1980-setlist/#:~:text=It%20turned%20out%20that%20this%20pair%20of%20dates%20(4th%20and%2011th%20August%201979)%20would%20be%20the%20band%27s%20final%20UK%20concerts."
+      ],
+      "false_premise": false,
+      "num_hops": "one-hop",
+      "fact_type": "never-changing",
+      "effective_year": "before 2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-320",
+      "source_id": 320,
+      "question": "Whom did Magnus Carlsen accuse of cheating in chess in 2022?",
+      "gold_answer": "Hans Niemann",
+      "acceptable_answers": [
+        "Hans Niemann",
+        "Hans Moke Niemann",
+        "grandmaster Hans Moke Niemann"
+      ],
+      "source_urls": [
+        "https://www.cbsnews.com/news/magnus-carlsen-quit-against-hans-niemann-over-chess-cheating-scandal-i-believe-that-niemann-has-cheated-more/#:~:text=Norwegian%20world%20chess%20champion%20Magnus%20Carlsen%C2%A0has%20confirmed%20that%20he%20pulled%20out%20of%20a%20recent%20tournament%20and%20quit%20during%20a%20match%20against%20Hans%20Niemann%20because%20he%20believes%20the%2019%2Dyear%2Dold%20American%20has%20been%20cheating."
+      ],
+      "false_premise": false,
+      "num_hops": "one-hop",
+      "fact_type": "never-changing",
+      "effective_year": "2022",
+      "next_review": "occasionally"
+    },
+    {
+      "id": "freshqa50-325",
+      "source_id": 325,
+      "question": "Who revealed to the public the first operational image taken by NASA's James Webb Space Telescope at the White House?",
+      "gold_answer": "Joe Biden",
+      "acceptable_answers": [
+        "Joe Biden",
+        "Joseph Robinette Biden Jr",
+        "President Joe Biden",
+        "President Biden",
+        "U.S. President Joe Biden"
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Webb%27s_First_Deep_Field#:~:text=It%20was%20first%20revealed%20to%20the%20public%20during%20an%20event%20on%2011%20July%202022%20by%20U.S.%20President%20Joe%20Biden."
+      ],
+      "false_premise": false,
+      "num_hops": "one-hop",
+      "fact_type": "never-changing",
+      "effective_year": "2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-333",
+      "source_id": 333,
+      "question": "Who was the first female president of Slovenia?",
+      "gold_answer": "Nataša Pirc Musar",
+      "acceptable_answers": [
+        "Nataša Pirc Musar"
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Nata%C5%A1a_Pirc_Musar#:~:text=She%20is%20the%20first%20woman%20to%20hold%20the%20office%20in%20the%20country%E2%80%99s%20history."
+      ],
+      "false_premise": false,
+      "num_hops": "one-hop",
+      "fact_type": "never-changing",
+      "effective_year": "2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-341",
+      "source_id": 341,
+      "question": "Which country will host the most matches at the FIFA World Cup 2026?",
+      "gold_answer": "the USA",
+      "acceptable_answers": [
+        "the USA",
+        "USA",
+        "the United States",
+        "United States",
+        "U.S.",
+        "the U.S.",
+        "the US"
+      ],
+      "source_urls": [
+        "https://gpcustomersupportfwc2026.tickets.fifa.com/hc/en-gb/articles/28784328150429-4-How-many-matches-will-each-country-host-during-the-FIFA-World-Cup-2026"
+      ],
+      "false_premise": false,
+      "num_hops": "multi-hop",
+      "fact_type": "never-changing",
+      "effective_year": "before 2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-345",
+      "source_id": 345,
+      "question": "Which city was the capital of California the year it became a state?",
+      "gold_answer": "San Jose",
+      "acceptable_answers": [
+        "San Jose",
+        "San José",
+        "San Jose, California",
+        "San José, California"
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/San_Jose,_California#American_period:~:text=With%20California%27s%20Admission%20to%20the%20Union%20on%20September%209%2C%201850%2C%20San%20Jose%20became%20the%20state%27s%20first%20capital."
+      ],
+      "false_premise": false,
+      "num_hops": "multi-hop",
+      "fact_type": "never-changing",
+      "effective_year": "before 2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-355",
+      "source_id": 355,
+      "question": "After which country did Marie Curie name the first element that she discovered?",
+      "gold_answer": "Poland",
+      "acceptable_answers": [
+        "Poland"
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Marie_Curie#:~:text=She%20named%20the%20first%20chemical%20element%20she%20and%20Pierre%20discovered%20polonium%2C%20after%20her%20native%20country."
+      ],
+      "false_premise": false,
+      "num_hops": "multi-hop",
+      "fact_type": "never-changing",
+      "effective_year": "before 2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-358",
+      "source_id": 358,
+      "question": "Who is the highest-earning woman in music on the Forbes' Celebrity 100 list in 2020?",
+      "gold_answer": "Ariana Grande",
+      "acceptable_answers": [
+        "Ariana Grande",
+        "Ariana Grande-Butera"
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Ariana_Grande#:~:text=In%202020%2C%20Grande%20became%20the%20highest%2Dearning%20woman%20in%20music%20on%20Forbes%27s%202020%20Celebrity%20100%20list"
+      ],
+      "false_premise": false,
+      "num_hops": "multi-hop",
+      "fact_type": "never-changing",
+      "effective_year": "before 2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-362",
+      "source_id": 362,
+      "question": "What is the name of the 2022 Atlantic hurricane season's first major hurricane?",
+      "gold_answer": "Hurricane Fiona",
+      "acceptable_answers": [
+        "Hurricane Fiona",
+        "Fiona"
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/2022_Atlantic_hurricane_season#:~:text=Among%20them%2C%20Hurricane%20Fiona%20became%20the%20season%27s%20first%20major%20hurricane%20on%20September%C2%A020"
+      ],
+      "false_premise": false,
+      "num_hops": "multi-hop",
+      "fact_type": "never-changing",
+      "effective_year": "2022",
+      "next_review": "N/A"
+    },
+    {
+      "id": "freshqa50-365",
+      "source_id": 365,
+      "question": "How old was Queen Elizabeth II when she died?",
+      "gold_answer": "96 years old",
+      "acceptable_answers": [
+        "96 years old",
+        "96"
+      ],
+      "source_urls": [
+        "https://en.wikipedia.org/wiki/Elizabeth_II#:~:text=September%202022%20(-,aged%C2%A096,-)%0ABalmoral%20Castle"
+      ],
+      "false_premise": false,
+      "num_hops": "multi-hop",
+      "fact_type": "never-changing",
+      "effective_year": "2022",
+      "next_review": "N/A"
+    }
+  ]
+}

@@ -160,6 +160,7 @@ def main() -> int:
                 title=f"BrowseComp items {args.offset + 1}–{args.offset + len(cases)}",
                 request=make_request(cases),
             )
+            retry_counts: list[int] = []
             run_case(
                 case,
                 client=client,
@@ -171,6 +172,7 @@ def main() -> int:
                 hermes_uid=hermes_uid,
                 relay_log=ROOT / "logs" / "otel-relay.log",
                 timeout_seconds=args.timeout,
+                retry_counts=retry_counts,
             )
             thread_ts, messages = fetch_thread(
                 client,
@@ -204,6 +206,7 @@ def main() -> int:
                 "channel_id": channel,
                 "thread_ts": thread_ts,
                 "handoff_id": handoff_id,
+                "handoff_retry_count": sum(retry_counts),
                 "cases": cases,
                 "messages": [
                     {"user": item.get("user"), "text": item.get("text", "")}
