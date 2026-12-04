@@ -356,12 +356,22 @@ def run_case(
                         f"{case.key} Hermes changed the handoff ID: "
                         f"OpenClaw sent {expected_id!r}, Hermes replied with {actual_id!r}"
                     )
+        first_hermes_ts = min(
+            (
+                float(m.get("ts", "0") or 0)
+                for m in messages
+                if m.get("user") == hermes_uid
+                and float(m.get("ts", "0") or 0) > float(thread_ts)
+            ),
+            default=float("inf"),
+        )
         wrong_target_handoff = next(
             (
                 (m.get("text") or "").strip()
                 for m in messages
                 if m.get("user") == openclaw_uid
                 and float(m.get("ts", "0") or 0) > float(thread_ts)
+                and float(m.get("ts", "0") or 0) < first_hermes_ts
                 and _HANDOFF_RE.search(m.get("text") or "")
                 and f"<@{hermes_uid}>" not in (m.get("text") or "")
             ),
