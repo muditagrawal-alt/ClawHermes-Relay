@@ -2,15 +2,27 @@
 
 Two open-source agents collaborate in Slack on evidence-based research. OpenClaw owns request intake, task framing, delegation, and the final team-facing answer. Hermes Agent by Nous Research owns web research, source inspection, and cited findings. Arize Phoenix records the agents' runs, tool calls, and handoff under a shared correlation ID.
 
+**Tags:** `openclaw` · `hermes-agent` · `slack` · `multi-agent` · `agent-observability` · `arize-phoenix` · `opentelemetry` · `seo` · `aeo`
+
+## About
+
+ClawHermes Relay is an open-source example of two distinct agents collaborating in one Slack thread. It demonstrates an SEO/AEO research workflow, with correlated OpenTelemetry traces in Phoenix so the team can inspect the request, delegation, model calls, web tools, and replies.
+
 ## Demo
 
 [![Watch the Slack-to-Phoenix demo](docs/demo/openclaw-hermes-demo-thumbnail.png)](docs/demo/openclaw-hermes-slack-phoenix-demo.mp4)
 
 [Watch the 61-second demo](docs/demo/openclaw-hermes-slack-phoenix-demo.mp4) · [Subtitles](docs/demo/openclaw-hermes-slack-phoenix-demo.srt) · [Music and edit credits](docs/demo/ATTRIBUTION.md)
 
-The refreshed cut opens on the title card, dissolves into the verified Slack exchange, and finishes on the matching Phoenix trace. It shows the teammate request, OpenClaw's handoff, and Hermes's findings; the source recording ends before OpenClaw's final synthesis. The live Slack E2E suite verifies that final reply separately. The captions sit at bottom center in white with a dark outline and no box. This edit reuses [`openclaw-hermes-seo-demo.mp4`](docs/demo/openclaw-hermes-seo-demo.mp4) with a new title card, music mix, and presentation edit.
+The refreshed 16:9 cut opens on the title card, then shows Slack and Phoenix app views without the desktop menu or browser frame. It shows the teammate request, OpenClaw's handoff, Hermes's findings, and the matching trace; the source recording ends before OpenClaw's final synthesis. The live Slack E2E suite verifies that final reply separately. Captions float at bottom center in white with a dark outline and no box. This edit reuses [`openclaw-hermes-seo-demo.mp4`](docs/demo/openclaw-hermes-seo-demo.mp4) with a new title card, music mix, app-focused crop, and presentation edit.
 
-Evidence screenshots: [Slack conversation](docs/demo/slack-conversation.png), [Phoenix trace overview](docs/demo/phoenix-trace-overview.png), and [Phoenix span tree](docs/demo/phoenix-span-tree.png).
+### Screenshots and GIFs
+
+| Stage | Screenshot | Short GIF |
+| --- | --- | --- |
+| Slack request and handoff | <a href="docs/demo/screenshots/slack-handoff.png"><img src="docs/demo/screenshots/slack-handoff.png" alt="Slack SEO/AEO request and agent handoff" width="480"></a> | <img src="docs/demo/gifs/slack-handoff.gif" alt="Slack handoff clip" width="360"> |
+| Hermes findings | <a href="docs/demo/screenshots/hermes-findings.png"><img src="docs/demo/screenshots/hermes-findings.png" alt="Hermes cited research findings in the Slack thread" width="480"></a> | <img src="docs/demo/gifs/hermes-findings.gif" alt="Hermes findings clip" width="360"> |
+| Phoenix trace | <a href="docs/demo/screenshots/phoenix-trace.png"><img src="docs/demo/screenshots/phoenix-trace.png" alt="Phoenix trace with agent and tool spans" width="480"></a> | <img src="docs/demo/gifs/phoenix-trace.gif" alt="Phoenix trace clip" width="360"> |
 
 ## What the agents do
 
@@ -27,20 +39,46 @@ Example request:
 
 > Check how OpenClaw appears for “OpenClaw AI agent framework,” “OpenClaw Slack integration,” and “OpenClaw OpenTelemetry tracing.” For each query, report whether the official domain appears, cite result URLs, note relevant competitors, inspect one relevant page, and state whether direct AI answer citations were checked. Delegate the web research to Hermes in this thread, then summarize the results.
 
-## Architecture
+## System architecture
 
-```text
-Slack Socket Mode
-  ├─ OpenClaw (intake, delegation, synthesis) ── OTLP/HTTP ─┐
-  └─ Hermes Agent (research, evidence, citations) ──────────┤
-                                                            ▼
-                                              Phoenix OTLP relay (:4318)
-                                                            │
-                                                            ▼
-                                               Arize Phoenix (:6006)
+```mermaid
+flowchart LR
+    T[Teammate] -->|research request| S[Slack channel<br/>Socket Mode]
+    S --> OC[OpenClaw<br/>intake and orchestration]
+    OC -->|research brief and handoff ID| S
+    S --> HM[Hermes Agent<br/>research and evidence]
+    HM --> W[Web search and page extraction]
+    W -->|source material| HM
+    HM -->|cited findings| S
+    S --> OC
+    OC -->|team-facing synthesis| S
+
+    OC -. OpenTelemetry spans .-> R[OTLP relay<br/>port 4318]
+    HM -. OpenTelemetry spans .-> R
+    R --> P[Arize Phoenix<br/>traces and tool spans]
 ```
 
 The relay labels spans with the Phoenix project name and OpenInference fields. OpenClaw emits a `handoff.send` span; Hermes records the agent turn, model requests, tool calls, incoming handoff, and reply. Both sides use the same `handoff.id`, so a Slack exchange can be followed across their separate traces.
+
+## Tech stack
+
+| Layer | Technology | Purpose |
+| --- | --- | --- |
+| Messaging | Slack Socket Mode | Shared channel and threaded agent handoffs |
+| Orchestration | OpenClaw | Request intake, delegation, and final synthesis |
+| Research | Hermes Agent by Nous Research | Web research, source inspection, and citations |
+| Runtime and integration | Python 3.12, `uv`, Node.js | Relay, setup, verification, and agent runtimes |
+| Model providers | OpenRouter, Gemini, or local Ollama | Configurable model inference |
+| Search | `ddgs`, with optional Tavily or Firecrawl | Web search and page extraction |
+| Observability | OpenTelemetry, OpenInference, OTLP, Arize Phoenix | Correlated traces across both agents and tools |
+
+## How to use
+
+1. After setup, start the stack with `./scripts/run_stack_foreground.sh`.
+2. In the shared Slack channel, mention `@OpenClaw` and describe the research goal, query set, source expectations, and audience.
+3. OpenClaw posts a handoff in the same thread. Hermes replies with cited findings; OpenClaw returns the team summary.
+4. Open Phoenix at <http://127.0.0.1:6006> and search for the `[handoff:...]` ID from the Slack thread to inspect the correlated run and tool calls.
+5. To exercise all three example requests, use `.venv/bin/python scripts/run_slack_e2e.py --all` from another terminal.
 
 ## Requirements
 

@@ -4,7 +4,7 @@
 
 Phoenix trace: `c420749a56d595226d2b336cf570e386` (root span `c1fa0cf643cbe25e`).
 
-Captions are burned in at the bottom center in white with a dark outline and no background box. The matching `.srt` is supplied separately. The original recording's idle Slack wait and transient context menu are cut; active workflow footage stays at normal speed.
+The screen footage is cropped to a 16:9 app view: the Slack segment drops the desktop strip, and the Phoenix segment focuses on the trace panel without the browser frame. Captions are burned in at the bottom center in white with a dark outline and no background box. The matching `.srt` is supplied separately. The original recording's idle Slack wait and transient context menu are cut; active workflow footage stays at normal speed.
 
 Music: “Swimmey Texture” by Kevin MacLeod (incompetech.com), licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
 
